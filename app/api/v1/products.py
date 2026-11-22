@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -57,11 +57,14 @@ async def create_product(
 @router.get(
     "",
     response_model=list[ProductRead],
-    dependencies=[Depends(require_permission("product.read"))],
     status_code=status.HTTP_200_OK,
 )
-async def get_products(db: Annotated[AsyncSession, Depends(get_db)]):
-    return await product_service.get_all(db)
+async def get_products(
+    db: Annotated[AsyncSession, Depends(get_db)], 
+    page: int = Query(1, ge=1),
+    limit: int = Query(1, ge=1, le=100)
+):
+    return await product_service.get_all(db, page, limit)
 
 
 @router.get(

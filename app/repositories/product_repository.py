@@ -9,11 +9,13 @@ from app.models.products import Product
 
 class ProductRepository:
 
-    async def get_all(self, db: AsyncSession) -> list[Product]:
+    async def get_all(self, db: AsyncSession, offset: int, limit: int) -> list[Product]:
 
         result = await db.execute(
             select(Product)
             .order_by(Product.name)
+            .offset(offset)
+            .limit(limit)
         )
 
         return result.scalars().all()

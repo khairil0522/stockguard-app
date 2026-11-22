@@ -33,9 +33,11 @@ CURRENT_USER = Depends(get_current_user)
 async def get_bookings(
     current_user: User = CURRENT_USER,
     db: AsyncSession = DEPENDENCY_DB,
+    page: int = 1,
+    limit: int = 10
 ):
     try:
-        return await booking_service.get_all(db, current_user.id)
+        return await booking_service.get_all(db, current_user.id, page, limit)
     except RoleNotFoundError as exc:
         raise HTTPException(
             status_code = exc.status_code,

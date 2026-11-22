@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+import datetime
 
 import jwt
 from pwdlib import PasswordHash
@@ -29,7 +29,7 @@ def create_access_token(user_id: str) -> str:
     """
     Membuat JWT access token yang membawa identitas user.
     """
-    expire_at = datetime.now(timezone.utc) + timedelta(
+    expire_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(
         minutes=settings.access_token_expire_minutes
     )
 

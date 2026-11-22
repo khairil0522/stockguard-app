@@ -13,9 +13,15 @@ from app.scheduler.scheduler import start_scheduler
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    print(">>> LIFESPAN START")
+    
     await redis_client.ping()
 
+    print(">>> REDIS CONNECTED")
+
     start_scheduler()
+
+    print(">>> SCHEDULER STARTED")
 
     yield
 

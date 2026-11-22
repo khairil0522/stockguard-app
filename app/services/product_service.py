@@ -22,6 +22,16 @@ from app.services.storage_service import storage_service
 
 
 class ProductService:
+
+    async def invalidate_product_cache(self):
+        cache_keys = await redis_client.smembers("products:keys")
+
+        for key in cache_keys:
+            await redis_client.delete(key)
+
+        await redis_client.delete("products:keys")
+
+
     async def create(self, db: AsyncSession, payload: ProductCreate, user_id: UUID) -> Product:
 
         existing_product = await product_repository.get_by_sku(db, payload.sku)
@@ -71,6 +81,8 @@ class ProductService:
             )
 
             await db.commit()
+            await self.invalidate_product_cache()
+            print(">>> CACHE INVALIDATED") 
             await db.refresh(product)
 
             return product
@@ -92,8 +104,12 @@ class ProductService:
             raise
 
 
-    async def get_all(self, db: AsyncSession):
-        cached_products = await redis_client.get("products:all")
+    async def get_all(self, db: AsyncSession, page: int = 1, limit: int = 10):
+        offset = (page - 1) * limit
+
+        cache_key = f"products:page={page}:size={limit}"
+
+        cached_products = await redis_client.get(cache_key)
         
         if cached_products is not None:
             print(">>> CACHE HIT")
@@ -101,14 +117,15 @@ class ProductService:
 
         print(">>> CACHE MISS")
 
-        products = await product_repository.get_all(db)
+        products = await product_repository.get_all(db, offset, limit)
 
         products_data = [
             ProductRead.model_validate(product).model_dump(mode="json")
             for product in products
         ]
 
-        await redis_client.set("products:all",json.dumps(products_data), ex=300)
+        await redis_client.set(cache_key,json.dumps(products_data), ex=300)
+        await redis_client.sadd("products:keys",cache_key)
 
         print(">>> CACHE SET")
 
@@ -152,7 +169,7 @@ class ProductService:
         )
 
         await db.commit()
-        await redis_client.delete("products:all")
+        await self.invalidate_product_cache()
         print(">>> CACHE INVALIDATED")
         await db.refresh(product)
 
@@ -217,6 +234,8 @@ class ProductService:
             )
 
         await db.commit()
+        await self.invalidate_product_cache()
+        print(">>> CACHE INVALIDATED")
         await db.refresh(product)
 
         if product.is_active == is_active:
@@ -249,6 +268,8 @@ class ProductService:
         )
 
         await db.commit()
+        await self.invalidate_product_cache()
+        print(">>> CACHE INVALIDATED")        
         await db.refresh(product)
 
         return product
@@ -298,6 +319,8 @@ class ProductService:
         )
 
         await db.commit()
+        await self.invalidate_product_cache()
+        print(">>> CACHE INVALIDATED")        
         await db.refresh(product)
 
         return product

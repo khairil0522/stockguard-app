@@ -540,7 +540,11 @@ A customer profile belongs to one `User`, while each `User` can have zero or one
 Base URL:
 
 ```text
+Local
 http://localhost:8000/api/v1
+
+Docker
+http://localhost:8001/api/v1
 ```
 
 ### Authentication
@@ -727,6 +731,8 @@ StockGuard supports a containerized development environment using Docker Compose
 | PostgreSQL | `stockguard-postgres` | `5433` | `5432` |
 | Redis | `stockguard-redis` | `6379` | `6379` |
 
+Use ENV PYTHONUNBUFFERED=1 in the Dockerfile to disable buffering for Python's standard output (stdout and stderr) and ensure logs are emitted in real-time.
+
 ### Service Communication
 
 Inside the Docker network, services communicate using their container/service names rather than `localhost`.
@@ -739,13 +745,34 @@ http://localhost:8001
 
 PostgreSQL remains accessible from the host through port 5433, while Redis uses port 6379.
 
+### Background Scheduler
+
+StockGuard uses APScheduler to automatically process expired pending bookings.
+
+The scheduler periodically checks bookings where:
+
+- `booking_status = PENDING`
+- `expired_at <= current UTC time`
+
+When a booking expires:
+
+1. Booking status is changed from `PENDING` to `EXPIRED`.
+2. Reserved inventory is released.
+3. Booking audit activity is recorded.
+4. Related Redis caches are invalidated.
+
+The scheduler uses UTC consistently to avoid timezone mismatch between booking expiration timestamps and scheduler execution time.
+
+The scheduler has been verified in both local and Docker environments.
+
+
 ## 🖥️ Running the Application
 
 ### Backend
 
 ```bash
 docker compose build
-docker compose up -d
+docker compose up -d --build
 docker compose ps
 docker compose logs -f api
 ```
@@ -784,13 +811,21 @@ uvicorn app.main:app --reload
 Backend API:
 
 ```text
-http://localhost:8000
+Local
+http://localhost:8000 
+
+Docker
+http://localhost:8001
 ```
 
 Swagger documentation:
 
 ```text
+Local
 http://localhost:8000/docs
+
+Docker
+http://localhost:8001/docs
 ```
 
 ### Frontend
@@ -906,7 +941,10 @@ http://localhost:5173
 - [x] Customer booking ownership enforcement
 - [x] Admin booking overview
 - [x] Booking retrieval with items
-- [x] Automatic booking expiration scheduler
+- [x] Automatic booking expiration scheduler with APScheduler
+- [x] UTC-based expiration handling
+- [x] Automatic reservation release when booking expires
+- [x] Scheduler execution verified in Docker environment
 - [ ] Booking lifecycle refinement
 
 ### Testing
@@ -956,7 +994,7 @@ An audit trail has been implemented for important authentication, user, product,
 
 Redis caching has been implemented for frequently accessed Product data using a cache-aside strategy.
 
-The Product list cache uses the `products:all` Redis key. Cache invalidation is performed after successful Product write operations to prevent stale cached data.
+The Product list cache uses the `products:page={page}:size={limit}` Redis key and `products:keys`. Cache invalidation is performed after successful Product write operations to prevent stale cached data.
 
 Docker Compose has also been configured to run the FastAPI API, PostgreSQL, and Redis services as a containerized development environment.
 ---

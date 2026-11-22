@@ -22,10 +22,16 @@ scheduler = AsyncIOScheduler()
 
 @log_scheduler
 def start_scheduler():
+    print(">>> REGISTERING EXPIRED BOOKING JOB")
+
     scheduler.add_job(
         process_expired_bookings,
         "interval",
-        seconds=30
+        seconds=60
     )
 
+    print(">>> JOB REGISTERED")
+
     scheduler.start()
+
+    print(">>> SCHEDULER STARTED")

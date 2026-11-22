@@ -39,18 +39,24 @@ class BookingRepository:
         return result.scalars().all()
 
 
-    async def get_all_with_items(self, db: AsyncSession, user_id: UUID | None = None) -> list[Booking]:
+    async def get_all_with_items(self, db: AsyncSession, offset: int, limit: int, user_id: UUID | None = None) -> list[Booking]:
 
         statement = (
             select(Booking)
             .options(selectinload(Booking.items))
-            .order_by(Booking.created_at.desc())
         )
 
         if user_id is not None:
             statement = statement.where(
                 Booking.user_id == user_id
             )
+
+        statement = (
+            statement
+            .order_by(Booking.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
 
         result = await db.scalars(statement)
 
