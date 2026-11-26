@@ -1,536 +1,497 @@
-// ==========================================
-// IMPORTS
-// Dependencies, services, and utilities
-// ==========================================
-import { useEffect, useState } from "react";
-import { fetchProducts, createProduct, updateProduct, updateProductStatus } from "../services/productService";
-import DialogBox from "../components/DialogBox";
-import getActiveStatusColor from "../utils/productUtils";
+import { useState } from "react";
+import { Plus, Search, SlidersHorizontal } from "lucide-react";
+import Modal from "../components/common/Modal";
+import ProductForm from "../components/products/ProductForm";
+import ProductTable from "../components/products/ProductTable";
+import Pagination from "../components/common/Pagination";
+import ProductDetails from "../components/products/ProductDetails";
 
-// ==========================================
-// PRODUCT LIST COMPONENT
-// Main page for managing products
-// ==========================================   
-export default function Products({ onViewDetail }) {
-    // ----------------------------------------
-    // STATE MANAGEMENT
-    // Stores product data and UI states
-    // ----------------------------------------
-    const [products, setProducts] = useState([]);
+const Products = () => {
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [search, setSearch] = useState("");
+    const [filterStatus, setFilterStatus] = useState("all");
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1); //pagination
 
-    // Controls the selected product status tab
-    const [activeTab, setActiveTab] = useState("active");
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+    const products = [
+        {
+            id: 1,
+            name: "Logitech MX Master 3S",
+            sku: "LOG-MX3S-BLK",
+            category: "Accessories",
+            stock: 42,
+            status: "Active",
+        },
+        {
+            id: 2,
+            name: "Keychron K8 Pro",
+            sku: "KEY-K8P-RGB",
+            category: "Accessories",
+            stock: 27,
+            status: "Active",
+        },
+        {
+            id: 3,
+            name: "Anker 565 USB-C Hub",
+            sku: "ANK-565-HUB",
+            category: "Accessories",
+            stock: 18,
+            status: "Active",
+        },
+        {
+            id: 4,
+            name: "Samsung T7 Shield 1TB",
+            sku: "SAM-T7S-1TB",
+            category: "Storage",
+            stock: 31,
+            status: "Active",
+        },
+        {
+            id: 5,
+            name: "Kingston DataTraveler 128GB",
+            sku: "KIN-DT-128G",
+            category: "Storage",
+            stock: 76,
+            status: "Active",
+        },
+        {
+            id: 6,
+            name: "WD Blue SN580 1TB",
+            sku: "WDB-SN580-1T",
+            category: "Storage",
+            stock: 14,
+            status: "Active",
+        },
+        {
+            id: 7,
+            name: "Corsair Vengeance 16GB DDR5",
+            sku: "COR-VEN-16D5",
+            category: "Components",
+            stock: 23,
+            status: "Active",
+        },
+        {
+            id: 8,
+            name: "ASUS Prime B650M-A",
+            sku: "ASU-B650M-A",
+            category: "Components",
+            stock: 9,
+            status: "Active",
+        },
+        {
+            id: 9,
+            name: "AMD Ryzen 5 7600",
+            sku: "AMD-R5-7600",
+            category: "Processors",
+            stock: 12,
+            status: "Active",
+        },
+        {
+            id: 10,
+            name: "Intel Core i5-14400F",
+            sku: "INT-I5-144F",
+            category: "Processors",
+            stock: 8,
+            status: "Active",
+        },
+        {
+            id: 11,
+            name: "AOC 24G2SP 24-inch",
+            sku: "AOC-24G2SP",
+            category: "Monitors",
+            stock: 16,
+            status: "Active",
+        },
+        {
+            id: 12,
+            name: "LG UltraGear 27GR75Q",
+            sku: "LG-27GR75Q",
+            category: "Monitors",
+            stock: 7,
+            status: "Active",
+        },
+        {
+            id: 13,
+            name: "Dell P2422H",
+            sku: "DEL-P2422H",
+            category: "Monitors",
+            stock: 11,
+            status: "Active",
+        },
+        {
+            id: 14,
+            name: "Epson L3250",
+            sku: "EPS-L3250",
+            category: "Printers",
+            stock: 5,
+            status: "Active",
+        },
+        {
+            id: 15,
+            name: "Canon PIXMA G3730",
+            sku: "CAN-G3730",
+            category: "Printers",
+            stock: 4,
+            status: "Active",
+        },
+        {
+            id: 16,
+            name: "Brother HL-L3240CDW",
+            sku: "BRO-L3240CD",
+            category: "Printers",
+            stock: 0,
+            status: "Inactive",
+        },
+        {
+            id: 17,
+            name: "TP-Link Archer AX23",
+            sku: "TPL-AX23-AX",
+            category: "Networking",
+            stock: 19,
+            status: "Active",
+        },
+        {
+            id: 18,
+            name: "Ubiquiti UniFi U6 Lite",
+            sku: "UBQ-U6-LITE",
+            category: "Networking",
+            stock: 6,
+            status: "Active",
+        },
+        {
+            id: 19,
+            name: "MikroTik hAP ax2",
+            sku: "MIK-HAP-AX2",
+            category: "Networking",
+            stock: 13,
+            status: "Active",
+        },
+        {
+            id: 20,
+            name: "APC Back-UPS 650VA",
+            sku: "APC-BK650-AS",
+            category: "Power",
+            stock: 10,
+            status: "Active",
+        },
+        {
+            id: 21,
+            name: "Belkin Surge Protector 6-Port",
+            sku: "BEL-SP6-001",
+            category: "Power",
+            stock: 28,
+            status: "Active",
+        },
+        {
+            id: 22,
+            name: "UGREEN 100W GaN Charger",
+            sku: "UGR-GAN100W",
+            category: "Power",
+            stock: 35,
+            status: "Active",
+        },
+        {
+            id: 23,
+            name: "Baseus 100W USB-C Cable",
+            sku: "BAS-CBL100W",
+            category: "Cables",
+            stock: 64,
+            status: "Active",
+        },
+        {
+            id: 24,
+            name: "Vention HDMI 2.1 Cable 2M",
+            sku: "VEN-HDMI21-2M",
+            category: "Cables",
+            stock: 47,
+            status: "Active",
+        },
+        {
+            id: 25,
+            name: "Belkin USB-C to Lightning Cable",
+            sku: "BEL-USBC-LTG",
+            category: "Cables",
+            stock: 21,
+            status: "Active",
+        },
+        {
+            id: 26,
+            name: "JBL Tune 770NC",
+            sku: "JBL-T770NC-BLK",
+            category: "Audio",
+            stock: 17,
+            status: "Active",
+        },
+        {
+            id: 27,
+            name: "Sony WH-CH520",
+            sku: "SNY-WHCH520",
+            category: "Audio",
+            stock: 25,
+            status: "Active",
+        },
+        {
+            id: 28,
+            name: "Razer BlackShark V2 X",
+            sku: "RAZ-BSV2X-BLK",
+            category: "Gaming",
+            stock: 9,
+            status: "Active",
+        },
+        {
+            id: 29,
+            name: "SteelSeries QcK Large",
+            sku: "STL-QCK-LRG",
+            category: "Gaming",
+            stock: 32,
+            status: "Active",
+        },
+        {
+            id: 30,
+            name: "Logitech C920 HD Pro",
+            sku: "LOG-C920-PRO",
+            category: "Webcams",
+            stock: 0,
+            status: "Inactive",
+        },
+    ];
 
-    // Controls the reusable dialog
-    const [dialog, setDialog] = useState({
-        isOpen: false,
-        title: "",
-        message: "",
-        type: "info",
-        confirmText: "OK",
+    const selectProduct = {
+        id: "730446ea-5076-48ce-bc35-44ef02fd1be7",
+        sku: "TES-APA-002",
+        name: "Barang Bagus Sekali",
+        description: "Ini Barang Bagus Sangat",
+        unit_price: 350000,
+        is_active: true,
+        image_url: "/products/test-product.png",
+        inventory: {
+            on_hand: 209,
+            reserved_qty: 0,
+            available_qty: 209,
+        },
+    };
+
+    const [selectedProduct, setSelectedProduct] = useState(null);
+    const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+
+    const filteredProducts = products.filter((product) => {
+        const keyword = search.toLowerCase().trim();
+
+        const matchesSearch =
+            !keyword ||
+            product.name.toLowerCase().includes(keyword) ||
+            product.sku.toLowerCase().includes(keyword) ||
+            product.category.toLowerCase().includes(keyword);
+
+        const matchesStatus =
+            filterStatus === "all" ||
+            product.status.toLowerCase() === filterStatus;
+
+        return matchesSearch && matchesStatus;
     });
 
-    // ----------------------------------------
-    // CREATE PRODUCT FORM STATE
-    // Controls form visibility and submission
-    // ----------------------------------------
-    const [showForm, setShowForm] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [success, setSuccess] = useState("");
-    const [formError, setFormError] = useState("");
+    const itemsPerPage = 5;
 
-    // ==========================================
-    // SELECTED PRODUCT STATE
-    // Stores product currently being edited
-    // ==========================================
-    const [editingProduct, setEditingProduct] = useState(null);
-
-    // ----------------------------------------
-    // PRODUCT FORM DATA
-    // Stores values entered by the user
-    // ----------------------------------------
-    const [form, setForm] = useState({
-        sku: "",
-        name: "",
-        unit_price: "",
-        description: "",
-    });
-
-    // ----------------------------------------
-    // DIALOG HANDLER
-    // Opens a dialog with specified parameters
-    // Open dialog with dynamic configuration
-    function openDialog(config) {
-        setDialog({
-            ...config,
-            isOpen: true,
-        });
-    }
-
-    // Close the currently displayed dialog
-    function closeDialog() {
-        setDialog((prev) => ({
-            ...prev,
-            isOpen: false,
-        }));
-    }
-
-
-    // ----------------------------------------
-    // FETCH PRODUCT LIST
-    // Retrieves products from backend API
-    // ----------------------------------------
-    async function loadProducts() {
-        setLoading(true);
-        setError("");
-
-        try {
-            const data = await fetchProducts();
-            setProducts(data);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    // ----------------------------------------
-    // INITIAL DATA LOADING
-    // Fetches products when component mounts
-    // ----------------------------------------
-    useEffect(() => {
-        loadProducts();
-    }, []);
-
-    // Filter products based on the selected tab
-    const filteredProducts = products.filter((product) =>
-        activeTab === "active"
-            ? product.is_active === true
-            : product.is_active === false
+    const totalPages = Math.ceil(
+        filteredProducts.length / itemsPerPage
     );
 
-    if (loading) {
-        return <div className="p-8 text-slate-400">Loading products...</div>;
-    }
+    const paginatedProducts = filteredProducts.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
-    if (error) {
-        return (
-            <div className="p-8">
-                <p className="text-red-500">{error}</p>
-                <button onClick={loadProducts}>Coba lagi</button>
-            </div>
-        );
-    }
+    const handleView = (product) => {
+        console.log("View product:", product);
+    };
 
-    // ----------------------------------------
-    // CREATE/UPDATE PRODUCT HANDLER
-    // Handles product creation/update and API response based on conditions
-    // ----------------------------------------
-    async function handleSubmit(event) {
-        event.preventDefault();
+    const handleEdit = (product) => {
+        setSelectedProduct(product);
+        setIsEditOpen(true);
+    };
 
-        setSaving(true);
+    const handleDelete = (product) => {
+        console.log("Delete product:", product);
+    };
 
-        try {
-            const productData = {
-                name: form.name.trim(),
-                unit_price: Number(form.unit_price),
-                description: form.description.trim(),
-            };
-
-            if (editingProduct) {
-                await updateProduct(editingProduct.id, productData);
-
-                openDialog({
-                    title: "Success",
-                    message: "Produk berhasil diperbarui!",
-                    type: "success",
-                    confirmText: "OK",
-                    onConfirm: closeDialog,
-                });
-            } else {
-                productData.sku = form.sku.trim();
-
-                await createProduct(productData);
-
-                openDialog({
-                    title: "Success",
-                    message: "Produk berhasil dibuat!",
-                    type: "success",
-                    confirmText: "OK",
-                    onConfirm: closeDialog,
-                });
-            }
-
-            setForm({
-                sku: "",
-                name: "",
-                unit_price: "",
-                description: "",
-            });
-
-            setShowForm(false);
-            setEditingProduct(null);
-
-            await loadProducts();
-
-        } catch (err) {
-            console.log("FULL ERROR:", err);
-            console.log("RESPONSE DATA:", err.response?.data);
-
-            openDialog({
-                title: "Operation Failed",
-                message:
-                    err.response?.data?.detail ||
-                    err.message ||
-                    "Terjadi kesalahan saat menyimpan produk.",
-                type: "error",
-                confirmText: "OK",
-                onConfirm: closeDialog,
-            });
-        } finally {
-            setSaving(false);
-        }
-    }
-
-    function handleEditProduct(product) {
-        setEditingProduct(product);
-
-        setForm({
-            sku: product.sku,
-            name: product.name,
-            unit_price: product.unit_price.toString(),
-            description: product.description || "",
-        });
-
-        setShowForm(true);
-        setFormError("");
-        setSuccess("");
-    }
-
-    // Update product active status
-    function handleUpdateProductStatus(product) {
-        const newStatus = !product.is_active;
-
-        openDialog({
-            title: newStatus
-                ? "Reactivate Product"
-                : "Deactivate Product",
-
-            message: `Apakah kamu yakin ingin ${
-                newStatus ? "mengaktifkan kembali" : "menonaktifkan"
-            } produk ${product.name}?`,
-
-            type: "confirm",
-
-            confirmText: newStatus ? "Reactivate" : "Deactivate",
-            cancelText: "Cancel",
-
-            onConfirm: () => processProductStatus(product.id, newStatus),
-        });
-    }
-
-    async function processProductStatus(productId, newStatus) {
-        closeDialog();
-
-        try {
-            await updateProductStatus(productId, newStatus);
-
-            await loadProducts();
-
-            openDialog({
-                title: "Success",
-                message: newStatus
-                    ? "Produk berhasil diaktifkan kembali!"
-                    : "Produk berhasil dinonaktifkan!",
-                type: "success",
-                confirmText: "OK",
-                onConfirm: closeDialog,
-            });
-
-        } catch (err) {
-            const errorMessage =
-                err.response?.data?.detail ||
-                err.message ||
-                "Terjadi kesalahan saat mengubah status produk.";
-
-            openDialog({
-                title: "Gagal Mengubah Status Produk",
-                message: errorMessage,
-                type: "error",
-                confirmText: "OK",
-                onConfirm: closeDialog,
-            });
-        }
-    }   
-
-    // ==========================================
-    // RENDER UI
-    // ==========================================
     return (
         <>
-        <div className="p-8">
-            <div className="mb-6 flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-slate-800">
-                        Products
-                    </h1>
-                    <p className="mt-1 text-slate-500">
-                        Manage your inventory products.
-                    </p>
-                </div>
-
-                <button
-                    onClick={loadProducts}
-                    className="rounded-lg bg-emerald-500 px-4 py-2
-                               font-medium text-slate-950 hover:bg-emerald-400"
-                >
-                    Refresh
-                </button>
-            </div>
-
-
-            <div className="mb-6 flex justify-end">
-                <button
-                    onClick={() => {
-                        setForm({
-                            sku: "",
-                            name: "",
-                            unit_price: "",
-                            description: "",
-                        });
-                        setShowForm(!showForm);
-                        setFormError("");
-                        setSuccess("");
-                        setEditingProduct(null);
-                    }}
-                    className="rounded-lg bg-emerald-500 px-4 py-2 font-medium text-slate-950 hover:bg-emerald-400"
-                >
-                    {showForm ? "Cancel" : "+ Add Product"}
-                </button>
-            </div>
-
-            {success && (
-                <p className="mb-4 rounded-lg bg-emerald-100 p-3 text-emerald-700">
-                    {success}
-                </p>
-            )}
-
-            {formError && (
-                <p className="mb-4 rounded-lg bg-red-100 p-3 text-red-700">
-                    {formError}
-                </p>
-            )}
-
-            {showForm && (
-                <form
-                    onSubmit={handleSubmit}
-                    className="mb-6 space-y-4 rounded-xl border border-slate-200 bg-white p-6"
-                >
+            <div className="p-4 sm:p-6 lg:p-8">
+                {/* Header */}
+                <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <label className="mb-1 block text-sm font-medium">SKU</label>
-                        <input
-                            required
-                            value={form.sku}
-                            onChange={(e) =>
-                                setForm({ ...form, sku: e.target.value })
-                            }
-                            className={`w-full rounded-lg border px-3 py-2 outline-none ${
-                                editingProduct
-                                    ? "cursor-not-allowed border-gray-300 bg-gray-100 text-gray-500"
-                                    : "border-gray-300 bg-white text-gray-900 focus:border-blue-500"
-                            }`}
-                            placeholder="ELE-LAP-004"
-                            disabled={!!editingProduct}
-                        />
-                    </div>
+                        <h1 className="text-2xl font-semibold text-white">
+                            Products
+                        </h1>
 
-                    <div>
-                        <label className="mb-1 block text-sm font-medium">
-                            Product Name
-                        </label>
-                        <input
-                            required
-                            value={form.name}
-                            onChange={(e) =>
-                                setForm({ ...form, name: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                            placeholder="Laptop ASUS"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="mb-1 block text-sm font-medium">
-                            Unit Price (IDR)
-                        </label>
-                        <input
-                            required
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={form.unit_price}
-                            onChange={(e) =>
-                                setForm({ ...form, unit_price: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                            placeholder="5900000"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="mb-1 block text-sm font-medium">
-                            Description
-                        </label>
-                        <textarea
-                            required
-                            value={form.description}
-                            onChange={(e) =>
-                                setForm({ ...form, description: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                            placeholder="Deskripsi produk"
-                            rows={3}
-                        />
+                        <p className="mt-1 text-sm text-slate-400">
+                            Manage products and inventory items.
+                        </p>
                     </div>
 
                     <button
-                        type="submit"
-                        disabled={saving}
-                        className="rounded-lg bg-emerald-500 px-5 py-2 font-medium text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                        type="button"
+                        onClick={() => setIsModalOpen(true)}
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#d9a928] px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110 sm:w-auto"
                     >
-                        {saving ? "Saving...": editingProduct ? "Update Product" : "Save Product"}
-                    </button>
-                </form>
-            )}
-
-
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-
-                {/* Product Status Tabs */}
-                <div className="mb-4 flex gap-2 border-b border-slate-200">
-                    <button
-                        onClick={() => setActiveTab("active")}
-                        className={`px-4 py-3 text-sm font-medium ${
-                            activeTab === "active"
-                                ? "border-b-2 border-emerald-500 text-emerald-600"
-                                : "text-slate-500 hover:text-slate-800"
-                        }`}
-                    >
-                        Active Products
-                    </button>
-
-                    <button
-                        onClick={() => setActiveTab("inactive")}
-                        className={`px-4 py-3 text-sm font-medium ${
-                            activeTab === "inactive"
-                                ? "border-b-2 border-emerald-500 text-emerald-600"
-                                : "text-slate-500 hover:text-slate-800"
-                        }`}
-                    >
-                        Inactive Products
+                        <Plus size={18} />
+                        Add Product
                     </button>
                 </div>
 
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-slate-500">
-                        <tr>
-                            <th className="px-6 py-4" >SKU</th> 
-                            <th className="px-6 py-4" >Product Name</th>
-                            <th className="px-6 py-4" >Unit Price</th>
-                            <th className="px-6 py-4" >Status</th>
-                            <th className="px-6 py-4 text-center" >Action</th>
-                        </tr>
-                    </thead>
+                {/* Toolbar */}
+                <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="relative flex-1">
+                        <Search
+                            size={18}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+                        />
 
-                    <tbody className="divide-y divide-slate-100">
-                        {filteredProducts.map((product) => (    
-                            <tr key={product.id} className="hover:bg-slate-50">
-                                <td className="px-6 py-4 font-mono">
-                                    {product.sku}
-                                </td>
-                                <td className="px-6 py-4 font-medium text-slate-800">
-                                    {product.name}
-                                </td>
-                                <td className="px-6 py-4">
-                                    {Number(product.unit_price).toLocaleString(
-                                        "id-ID",
-                                        {
-                                            style: "currency",
-                                            currency: "IDR",
-                                            maximumFractionDigits: 0,
-                                        }
-                                    )}
-                                </td>
-                                <td className="px-6 py-4">
-                                    <span
-                                        className={
-                                            getActiveStatusColor(product.is_active)
-                                        }
-                                    >
-                                        {product.is_active ? "Active" : "Inactive"}
-                                    </span>
-                                </td>
-                                <td className="px-6 py-4    ">
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => onViewDetail(product)}
-                                            className="rounded-lg bg-slate-800 px-3 py-2 text-sm text-white hover:bg-slate-700"
-                                        >
-                                            Detail
-                                        </button>
-                                        <button
-                                            onClick={() => handleEditProduct(product)}
-                                            className="rounded-lg bg-amber-500 px-3 py-2 text-sm text-white hover:bg-amber-600"
-                                        >
-                                            Edit
-                                        </button>
-                                        <button
-                                            onClick={() => handleUpdateProductStatus(product)}
-                                            className={`rounded-lg px-3 py-2 text-sm text-white ${
-                                                product.is_active
-                                                    ? "bg-red-500 hover:bg-red-600"
-                                                    : "bg-emerald-500 hover:bg-emerald-600"
+                        <input
+                            type="text"
+                            placeholder="Search products..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="h-11 w-full rounded-lg border border-[#292929] bg-[#111113] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#d9a928]"
+                        />
+                    </div>
+
+                    <div className="relative">
+                        <button
+                            type="button"
+                            onClick={() => setIsFilterOpen(!isFilterOpen)}
+                            className="flex h-11 items-center justify-center gap-2 rounded-lg border border-[#292929] bg-[#111113] px-4 text-sm text-slate-300 transition hover:border-[#5b4618] hover:text-white"
+                        >
+                            <SlidersHorizontal size={17} />
+                            Filter
+                        </button>
+
+                        {isFilterOpen && (
+                            <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-[#292929] bg-[#0d0d0e] p-4 shadow-2xl">
+                                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Status
+                                </p>
+
+                                <div className="space-y-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setFilterStatus("all")}
+                                        className={`w-full rounded-lg px-3 py-2 text-left text-sm transition ${filterStatus === "all"
+                                            ? "bg-[#5b4618] text-[#d9a928]"
+                                            : "text-slate-300 hover:bg-white/5 hover:text-white"
                                             }`}
-                                        >
-                                            {product.is_active ? "Deactivate" : "Reactivate"}
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
+                                    >
+                                        All Status
+                                    </button>
 
-                        {filteredProducts.length === 0 && (
-                            <tr>
-                                <td colSpan={5} className="px-6 py-10 text-center text-slate-500">
-                                    {activeTab === "active"
-                                    ? "Belum ada produk aktif."
-                                    : "Belum ada produk inactive."}
-                                </td>
-                            </tr>
+                                    <button
+                                        type="button"
+                                        onClick={() => setFilterStatus("active")}
+                                        className={`w-full rounded-lg px-3 py-2 text-left text-sm transition ${filterStatus === "active"
+                                            ? "bg-[#5b4618] text-[#d9a928]"
+                                            : "text-slate-300 hover:bg-white/5 hover:text-white"
+                                            }`}
+                                    >
+                                        Active
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setFilterStatus("inactive")}
+                                        className={`w-full rounded-lg px-3 py-2 text-left text-sm transition ${filterStatus === "inactive"
+                                            ? "bg-[#5b4618] text-[#d9a928]"
+                                            : "text-slate-300 hover:bg-white/5 hover:text-white"
+                                            }`}
+                                    >
+                                        Inactive
+                                    </button>
+                                </div>
+                            </div>
                         )}
-                    </tbody>
-                </table>
+                    </div>
+                </div>
+
+                {/* Product List */}
+                <div className="overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
+                    <ProductTable
+                        products={paginatedProducts}
+                        onView={(product) => {
+                            setSelectedProduct(product);
+                            setIsDetailOpen(true);
+                        }}
+                        onEdit={handleEdit}
+                        onDelete={handleDelete}
+                    />
+                </div>
+
+                {totalPages > 1 && (
+                    <div className="mt-4 overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
+                        <Pagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            onPageChange={setCurrentPage}
+                        />
+                    </div>
+                )}
             </div>
 
-            <p className="mt-4 text-sm text-slate-500">
-                Total {filteredProducts .length} produk
-            </p>
+            {/* Add Product */}
+            {isModalOpen && (
+                <Modal
+                    open={isModalOpen}
+                    onClose={() => setIsModalOpen(false)}
+                    title="Add Product"
+                    description="Add a new product to StockGuard."
+                >
+                    <ProductForm
+                        onClose={() => setIsModalOpen(false)}
+                    />
+                </Modal>
+            )}
 
-            <DialogBox
-                isOpen={dialog.isOpen}
-                title={dialog.title}
-                message={dialog.message}
-                type={dialog.type}
-                confirmText={dialog.confirmText}
-                cancelText={dialog.cancelText}
-                onConfirm={dialog.onConfirm}
-                onCancel={closeDialog}
-            />
-        </div>
+            {isEditOpen && (
+                <Modal
+                    open={isEditOpen}
+                    onClose={() => {
+                        setIsEditOpen(false);
+                        setSelectedProduct(null);
+                    }}
+                    title="Edit Product"
+                    description="Update product information."
+                >
+                    <ProductForm
+                        product={selectedProduct}
+                        onClose={() => {
+                            setIsEditOpen(false);
+                            setSelectedProduct(null);
+                        }}
+                    />
+                </Modal>
+            )}
+
+            {isDetailOpen && (<Modal
+                open={isDetailOpen}
+                onClose={() => {
+                    setIsDetailOpen(false);
+                    setSelectedProduct(null);
+                }}
+                title="Product Detail"
+                description="View product information and inventory."
+                maxWidth="max-w-3xl"
+            >
+                <ProductDetails
+                    product={selectedProduct}
+                    onClose={() => {
+                        setIsDetailOpen(false);
+                        setSelectedProduct(null);
+                    }}
+                />
+            `   </Modal>
+            )}
+
         </>
     );
-}
+};
 
+export default Products;
