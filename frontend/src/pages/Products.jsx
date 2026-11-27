@@ -4,7 +4,7 @@ import Modal from "../components/common/Modal";
 import ProductForm from "../components/products/ProductForm";
 import ProductTable from "../components/products/ProductTable";
 import Pagination from "../components/common/Pagination";
-import ProductDetails from "../components/products/ProductDetails";
+import ProductDetails from "../components/products/ProductDetail";
 
 const Products = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);

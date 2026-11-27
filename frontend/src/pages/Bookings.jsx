@@ -5,7 +5,7 @@ import Modal from "../components/common/Modal";
 import Pagination from "../components/common/Pagination";
 import BookingForm from "../components/bookings/BookingForm";
 import BookingTable from "../components/bookings/BookingTable";
-import BookingDetail from "../components/bookings/BookingDetails";
+import BookingDetail from "../components/bookings/BookingDetail";
 
 const dummyBookings = [
     {
@@ -16,6 +16,22 @@ const dummyBookings = [
         status: "confirmed",
         expiry_in: "—",
         created_by: "Admin - Khairil",
+        items: [
+            {
+                id: 1,
+                product: "Logitech MX Master 3S",
+                sku: "LOG-MX3S-BLK",
+                quantity: 2,
+                unit_price: 750000,
+            },
+            {
+                id: 2,
+                product: "USB-C Hub",
+                sku: "USB-HUB-001",
+                quantity: 1,
+                unit_price: 500000,
+            },
+        ],
     },
     {
         id: 2,
@@ -25,6 +41,22 @@ const dummyBookings = [
         status: "pending",
         expiry_in: "11m 24s",
         created_by: "Admin - Khairil",
+        items: [
+            {
+                id: 1,
+                product: "Logitech MX Master 3S",
+                sku: "LOG-MX3S-BLK",
+                quantity: 2,
+                unit_price: 750000,
+            },
+            {
+                id: 2,
+                product: "USB-C Hub",
+                sku: "USB-HUB-001",
+                quantity: 1,
+                unit_price: 500000,
+            },
+        ],
     },
     {
         id: 3,
@@ -34,6 +66,22 @@ const dummyBookings = [
         status: "confirmed",
         expiry_in: "—",
         created_by: "Admin - Dodo",
+        items: [
+            {
+                id: 1,
+                product: "Logitech MX Master 3S",
+                sku: "LOG-MX3S-BLK",
+                quantity: 2,
+                unit_price: 750000,
+            },
+            {
+                id: 2,
+                product: "USB-C Hub",
+                sku: "USB-HUB-001",
+                quantity: 1,
+                unit_price: 500000,
+            },
+        ],
     },
     {
         id: 4,
@@ -43,6 +91,22 @@ const dummyBookings = [
         status: "cancelled",
         expiry_in: "—",
         created_by: "Admin - Khairil",
+        items: [
+            {
+                id: 1,
+                product: "Logitech MX Master 3S",
+                sku: "LOG-MX3S-BLK",
+                quantity: 2,
+                unit_price: 750000,
+            },
+            {
+                id: 2,
+                product: "USB-C Hub",
+                sku: "USB-HUB-001",
+                quantity: 1,
+                unit_price: 500000,
+            },
+        ],
     },
     {
         id: 5,
@@ -52,6 +116,22 @@ const dummyBookings = [
         status: "pending",
         expiry_in: "13m 43s",
         created_by: "Admin - Bayu",
+        items: [
+            {
+                id: 1,
+                product: "Logitech MX Master 3S",
+                sku: "LOG-MX3S-BLK",
+                quantity: 2,
+                unit_price: 750000,
+            },
+            {
+                id: 2,
+                product: "USB-C Hub",
+                sku: "USB-HUB-001",
+                quantity: 1,
+                unit_price: 500000,
+            },
+        ],
     },
     {
         id: 6,
@@ -61,23 +141,22 @@ const dummyBookings = [
         status: "confirmed",
         expiry_in: "—",
         created_by: "Admin - Khairil",
-    },
-];
-
-items: [
-    {
-        id: 1,
-        product: "Logitech MX Master 3S",
-        sku: "LOG-MX3S-BLK",
-        quantity: 2,
-        unit_price: 750000,
-    },
-    {
-        id: 2,
-        product: "USB-C Hub",
-        sku: "USB-HUB-001",
-        quantity: 1,
-        unit_price: 500000,
+        items: [
+            {
+                id: 1,
+                product: "Logitech MX Master 3S",
+                sku: "LOG-MX3S-BLK",
+                quantity: 2,
+                unit_price: 750000,
+            },
+            {
+                id: 2,
+                product: "USB-C Hub",
+                sku: "USB-HUB-001",
+                quantity: 1,
+                unit_price: 500000,
+            },
+        ],
     },
 ];
 
@@ -156,6 +235,9 @@ export default function Booking() {
     };
 
     const handleView = (booking) => {
+        console.log("SELECTED BOOKING:", booking);
+        console.log("BOOKING ITEMS:", booking.items);
+
         setSelectedBooking(booking);
         setIsDetailOpen(true);
     };

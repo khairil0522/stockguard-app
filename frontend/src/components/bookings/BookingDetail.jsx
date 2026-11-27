@@ -1,4 +1,5 @@
 import { CheckCircle2, Clock3, User, CalendarDays } from "lucide-react";
+import { formatCurrency } from "../../utils/formatters";
 
 const BookingDetail = ({ booking, onClose }) => {
     if (!booking) return null;
@@ -151,8 +152,7 @@ const BookingDetail = ({ booking, onClose }) => {
                                                 Unit Price
                                             </p>
                                             <p className="text-sm text-slate-300">
-                                                Rp{" "}
-                                                {item.unit_price.toLocaleString("id-ID")}
+                                                {formatCurrency(item.unit_price, "IDR")}
                                             </p>
                                         </div>
 
@@ -161,8 +161,7 @@ const BookingDetail = ({ booking, onClose }) => {
                                                 Subtotal
                                             </p>
                                             <p className="text-sm font-semibold text-[#d9a928]">
-                                                Rp{" "}
-                                                {subtotal.toLocaleString("id-ID")}
+                                                {formatCurrency(subtotal, "IDR")}
                                             </p>
                                         </div>
                                     </div>
@@ -177,7 +176,7 @@ const BookingDetail = ({ booking, onClose }) => {
                         )}
                     </div>
                 </div>
-            </div>  
+            </div>
 
             {/* Footer */}
             <div className="flex justify-end border-t border-[#292929] px-6 py-4">

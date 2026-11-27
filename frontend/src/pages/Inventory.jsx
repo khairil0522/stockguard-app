@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import InventoryTable from "../components/inventory/InventoryTable";
-import InventoryDetail from "../components/inventory/InventoryDetails";
+import InventoryDetail from "../components/inventory/InventoryDetail";
 import Pagination from "../components/common/Pagination";
 import Modal from "../components/common/Modal";
 
