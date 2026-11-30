@@ -1,11 +1,11 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.booking_items import BookingItem
-from app.models.bookings import Booking
+from app.models.bookings import Booking, BookingStatus
 
 
 class BookingRepository:
@@ -61,6 +61,20 @@ class BookingRepository:
         result = await db.scalars(statement)
 
         return result.all()
+
+
+    async def get_expected_reserved(self, db: AsyncSession, product_id: UUID) -> int:
+
+        result = await db.execute(
+            select(func.coalesce(func.sum(BookingItem.qty), 0))
+            .join(Booking, Booking.id == BookingItem.booking_id)
+            .where(
+                BookingItem.product_id == product_id,
+                Booking.booking_status == BookingStatus.PENDING,
+            )
+        )
+
+        return result.scalar_one()
 
 
 booking_repository = BookingRepository()

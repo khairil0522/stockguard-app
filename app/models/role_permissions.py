@@ -1,4 +1,5 @@
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
@@ -6,13 +7,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
-from typing import TYPE_CHECKING
-
-from sqlalchemy.orm import relationship
-
 if TYPE_CHECKING:
-    from app.models.role import Role
-    from app.models.permission import Permission
+    from app.models.permissions import Permission
+    from app.models.roles import Role
 
 class RolePermission(Base):
     __tablename__ = "role_permissions"

@@ -1,5 +1,7 @@
 from fastapi import status
+
 from app.errors.base import AppError
+
 
 class ProductNotFoundError(AppError):
     status_code = status.HTTP_404_NOT_FOUND

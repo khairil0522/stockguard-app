@@ -1,12 +1,13 @@
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    String,
     Boolean,
     DateTime,
     ForeignKey,
+    String,
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -14,11 +15,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
-from typing import TYPE_CHECKING
-
 if TYPE_CHECKING:
-    from app.models.user_role import UserRole
     from app.models.user_customers import UserCustomer
+    from app.models.user_roles import UserRole
 
 
 class User(Base):
