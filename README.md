@@ -13,7 +13,7 @@ The project focuses on backend engineering practices, data integrity, transactio
 
 ---
 
-## 🚀 Project Overview
+## 🚀 Project Overview 
 
 StockGuard provides an API-driven inventory management system with a web-based frontend.
 
