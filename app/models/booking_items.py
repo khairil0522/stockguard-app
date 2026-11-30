@@ -1,14 +1,16 @@
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.models.bookings import Booking
-from app.models.products import Product
 
+if TYPE_CHECKING:
+    from app.models.bookings import Booking
+    from app.models.products import Product
 
 class BookingItem(Base):
     __tablename__ = "booking_items"

@@ -26,6 +26,11 @@ class Product(Base):
             "unit_price >= 0",
             name="ck_products_unit_price_nonnegative"
         ),
+
+        CheckConstraint(
+            "min_stock >= 0",
+            name="ck_products_min_stock_nonnegative"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -49,6 +54,12 @@ class Product(Base):
     unit_price: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
+    )
+
+    min_stock: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=10,
     )
     
     description: Mapped[str | None] = mapped_column(

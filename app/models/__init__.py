@@ -14,6 +14,9 @@ from app.models.user_roles import UserRole
 # User Management & RBAC
 from app.models.users import User
 
+# Setting
+from app.models.workspace_setting import WorkspaceSetting
+
 __all__ = [
     "AuditLog",
     "Booking",
@@ -27,5 +30,6 @@ __all__ = [
     "StockMovement",
     "User",
     "UserCustomer",
-    "UserRole"
+    "UserRole",
+    "WorkspaceSetting"
 ]

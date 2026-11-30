@@ -27,6 +27,20 @@ Its main objectives are:
 
 ## ✨ Features
 
+### Dashboard
+
+Admin dashboard statistics
+- [x] Stock movement chart
+- [x] Low-stock monitoring
+- [x] Recent activity monitoring
+- [x] Application health monitoring
+- [x] Product performance analytics
+- [x] Customer dashboard
+- [x] Outstanding booking tracking
+- [x] Customer purchase summary
+- [x] Active booking tracking
+- [x] Recent customer bookings
+
 ### Product Management
 
 - [x] Create new products
@@ -117,6 +131,10 @@ Its main objectives are:
 - [x] Support `USER` and `SYSTEM` actors
 - [x] Store before/after state for audited changes
 - [x] Keep audit logging within the same transaction as the business operation
+- [x] Security event logging
+- [x] Fraud detection event logging
+- [x] Audit severity classification
+- [x] Event metadata storage
 
 ### Data Validation & Integrity
 
@@ -140,6 +158,11 @@ Its main objectives are:
 - [x] Customer booking ownership filtering
 - [x] Admin booking overview
 - [x] Booking retrieval with items
+- [x] Booking quantity consistency validation
+- [x] Reservation integrity validation
+- [x] Fraud/security detection during booking lifecycle
+- [x] Automatic reservation release on cancellation
+- [x] Automatic reservation release on expiration
 
 ### Frontend
 
@@ -282,6 +305,8 @@ Examples include:
 - PermissionRepository
 - StockMovementRepository
 - DashboardRepository
+- WorkspaceSettingRepository
+- DashboardCustomerRepository
 
 ### Async Database Architecture
 
@@ -489,6 +514,20 @@ Audit records can capture:
 - Event metadata
 - Timestamp
 
+### WorkspaceSetting
+
+`WorkspaceSetting` stores workspace-level configuration for the StockGuard application.
+
+Settings include:
+
+- General workspace configuration
+- Inventory defaults
+- Notification preferences
+- Access and security settings
+- System preferences
+
+The workspace settings table uses a singleton record with a fixed ID.
+
 ## Authentication & Authorization
 
 StockGuard uses JWT-based authentication and backend-enforced authorization.
@@ -666,6 +705,27 @@ Booking behavior:
 - `ADMIN` can manage `CUSTOMER` and custom roles.
 - `SUPERADMIN` can manage `ADMIN`, `CUSTOMER`, and custom roles.
 - `SUPERADMIN` is treated as a protected system-level role.
+
+### Dashboard
+
+| Method | Endpoint | Permission | Description |
+|---|---|---|---|
+| GET | `/dashboard/stats` | `dashboard.read` | Retrieve dashboard statistics |
+| GET | `/dashboard/stock-movement` | `dashboard.read` | Retrieve stock movement chart data |
+| GET | `/dashboard/low-stock` | `dashboard.read` | Retrieve low-stock products |
+| GET | `/dashboard/recent-activities` | `dashboard.read` | Retrieve recent audit activities |
+| GET | `/dashboard/health` | `dashboard.read` | Retrieve application health status |
+| GET | `/dashboard/product-performance` | `dashboard.read` | Retrieve product sales performance |
+| GET | `/dashboard/customer` | `dashboard.customer` | Retrieve customer dashboard data |
+
+Retrieve outstanding bookings, purchase summary, active booking, and recent bookings for the authenticated customer.
+
+### Workspace Settings
+
+| Method | Endpoint | Permission | Description |
+|---|---|---|---|
+| GET | `/workspace-settings` | `dashboard.manage` | Retrieve workspace settings |
+| PATCH | `/workspace-settings` | `dashboard.manage` | Update workspace settings |
 
 ---
 
@@ -945,7 +1005,20 @@ http://localhost:5173
 - [x] UTC-based expiration handling
 - [x] Automatic reservation release when booking expires
 - [x] Scheduler execution verified in Docker environment
-- [ ] Booking lifecycle refinement
+- [x] Booking lifecycle implementation
+- [x] Booking lifecycle security validation
+- [x] Booking expiration scheduler
+
+### Dashboard & Workspace
+
+- [x] Admin dashboard statistics
+- [x] Stock movement analytics
+- [x] Low-stock monitoring
+- [x] Recent activity monitoring
+- [x] Application health monitoring
+- [x] Product performance analytics
+- [x] Customer dashboard
+- [x] Workspace settings
 
 ### Testing
 

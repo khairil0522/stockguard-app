@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
 
     print(">>> REDIS CONNECTED")
 
-    start_scheduler()
+    await start_scheduler()
 
     print(">>> SCHEDULER STARTED")
 

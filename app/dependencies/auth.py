@@ -2,28 +2,27 @@ from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.security import decode_access_token
-from app.db.session import get_db, get_auth_db
-from app.models.users import User
+from app.db.session import get_auth_db
+from app.errors.auth import PermissionDeniedError
+from app.models.role_permissions import RolePermission
 from app.models.roles import Role
 from app.models.user_roles import UserRole
-from app.models.role_permissions import RolePermission
-
-from app.errors.auth import PermissionDeniedError
-
-from sqlalchemy.orm import selectinload
+from app.models.users import User
 
 bearer_scheme = HTTPBearer()
+_bearer_credentials = Depends(bearer_scheme)
+_auth_db_dependency = Depends(get_auth_db)
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: AsyncSession = Depends(get_auth_db),
+    credentials: HTTPAuthorizationCredentials = _bearer_credentials,
+    db: AsyncSession = _auth_db_dependency,
 ) -> User:
 
     try:
@@ -65,9 +64,11 @@ async def get_current_user(
 
     return user
 
+_current_user_dependency = Depends(get_current_user)
+
 async def get_current_user_roles(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_auth_db),
+    current_user: User = _current_user_dependency,
+    db: AsyncSession = _auth_db_dependency,
 ):
     statement = (
         select(User)
@@ -82,8 +83,8 @@ async def get_current_user_roles(
     return [user_role.role for user_role in user.user_roles]
 
 async def get_current_user_permissions(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_auth_db),
+    current_user: User = _current_user_dependency,
+    db: AsyncSession = _auth_db_dependency,
 ):
     statement = (
         select(User)
@@ -106,10 +107,12 @@ async def get_current_user_permissions(
 
     return permissions
 
+_permissions_dependency = Depends(get_current_user_permissions)
+
 def require_permission(required_permission: str):
 
     async def permission_checker(
-        permissions=Depends(get_current_user_permissions),
+        permissions=_permissions_dependency,
     ):
         if "*" in permissions:
             return
