@@ -14,7 +14,7 @@ async def seed_roles():
             "description": "System Control",
             "is_system": True,
             "is_active": True
-        },        
+        },
         {
             "name": "ADMIN",
             "description": "System administrator",

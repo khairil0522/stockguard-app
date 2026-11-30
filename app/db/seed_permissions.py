@@ -2,6 +2,7 @@ import asyncio
 import selectors
 
 from sqlalchemy import select
+
 from app.db.session import AsyncSessionLocal
 from app.models.permissions import Permission
 

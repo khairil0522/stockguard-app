@@ -1,15 +1,20 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import verify_password, create_access_token, hash_password
-from app.models.users import User
+from app.audit.auth_audit import AuthAudit
+from app.core.security import create_access_token, hash_password, verify_password
+from app.errors.auth import (
+    EmailAlreadyUsedError,
+    InvalidUsernamePasswordError,
+    RoleNotFoundError,
+    UsernameAlreadyUsedError,
+)
 from app.models.roles import Role
 from app.models.user_customers import UserCustomer
 from app.models.user_roles import UserRole
-from app.errors.auth import InvalidUsernamePasswordError, UsernameAlreadyUsedError, EmailAlreadyUsedError, RoleNotFoundError
+from app.models.users import User
 from app.schemas.auth import RegisterRequest, RegisterResponse
 
-from app.audit.auth_audit import AuthAudit
 
 class AuthService:
     async def login(self, db: AsyncSession, username: str, password: str):

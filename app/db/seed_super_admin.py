@@ -2,63 +2,87 @@ import asyncio
 import selectors
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
 from app.db.session import AsyncSessionLocal
-from app.models.users import User
 from app.models.roles import Role
 from app.models.user_roles import UserRole
+from app.models.users import User
 
 
 async def seed_super_admin():
     async with AsyncSessionLocal() as session:
 
-        # Cari role SUPER_ADMIN yang sudah dibuat sebelumnya.
+        # Cari role SUPERADMIN yang sudah dibuat sebelumnya.
         role_result = await session.execute(
             select(Role).where(Role.name == "SUPERADMIN")
         )
         super_admin_role = role_result.scalar_one_or_none()
 
         if not super_admin_role:
-            print("Role SUPER_ADMIN belum ditemukan.")
+            print("Role SUPERADMIN belum ditemukan.")
             return
 
-        # Cek apakah username sudah digunakan.
-        user_result = await session.execute(
-            select(User).where(User.username == "superadmin")
-        )
-        existing_user = user_result.scalar_one_or_none()
+        # 3 akun superadmin dengan password yang sama.
+        super_admins = [
+            {
+                "username": "superadmin",
+                "email": "admin@stockguard.local",
+                "full_name": "StockGuard Super Admin",
+            },
+            {
+                "username": "superadmin2",
+                "email": "admin2@stockguard.local",
+                "full_name": "StockGuard Super Admin 2",
+            },
+            {
+                "username": "superadmin3",
+                "email": "admin3@stockguard.local",
+                "full_name": "StockGuard Super Admin 3",
+            },
+        ]
 
-        if existing_user:
-            print("User superadmin sudah ada.")
-            return
+        password = hash_password("SuperAdmin123!")
 
-        # Buat user bootstrap pertama.
-        user = User(
-            username="superadmin",
-            email="admin@stockguard.local",
-            full_name="StockGuard Super Admin",
-            password_hash=hash_password("SuperAdmin123!"),
-            is_active=True,
-        )
+        for data in super_admins:
 
-        session.add(user)
-
-        # Flush diperlukan agar user.id tersedia
-        # sebelum membuat relasi UserRole.
-        await session.flush()
-
-        session.add(
-            UserRole(
-                user_id=user.id,
-                role_id=super_admin_role.id,
+            # Cek apakah username sudah digunakan.
+            user_result = await session.execute(
+                select(User).where(User.username == data["username"])
             )
-        )
+            existing_user = user_result.scalar_one_or_none()
+
+            if existing_user:
+                print(f"User {data['username']} sudah ada.")
+                continue
+
+            # Buat user bootstrap.
+            user = User(
+                username=data["username"],
+                email=data["email"],
+                full_name=data["full_name"],
+                password_hash=password,
+                is_active=True,
+            )
+
+            session.add(user)
+
+            # Flush agar user.id tersedia
+            # sebelum membuat relasi UserRole.
+            await session.flush()
+
+            session.add(
+                UserRole(
+                    user_id=user.id,
+                    role_id=super_admin_role.id,
+                )
+            )
+
+            print(f"User {data['username']} berhasil dibuat.")
 
         await session.commit()
 
-        print("SUPER_ADMIN berhasil dibuat.")
+        print("Seed SUPERADMIN selesai.")
 
 
 if __name__ == "__main__":
