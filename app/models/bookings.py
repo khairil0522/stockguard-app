@@ -64,6 +64,11 @@ class Booking(Base):
         nullable=False,
     )
 
+    created_by: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False,
+    )
+
     items: Mapped[list["BookingItem"]] = relationship(
         "BookingItem",
         back_populates="booking",

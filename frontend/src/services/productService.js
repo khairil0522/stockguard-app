@@ -35,3 +35,8 @@ export async function updateProductStatus(productId, isActive) {
     );
     return response.data;
 }
+
+export async function fetchProductLov() {
+    const response = await apiClient.get("/products/lov");
+    return response.data;
+}

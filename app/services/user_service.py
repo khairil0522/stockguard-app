@@ -25,6 +25,7 @@ from app.repositories.user_repository import user_repository
 from app.schemas.user import (
     UserCreate,
     UserDetailRead,
+    UserLOVResponse,
     UserRead,
     UserRoleUpdate,
     UserUpdate,
@@ -32,6 +33,36 @@ from app.schemas.user import (
 
 
 class UserService:
+    async def get_lov(
+        self,
+        db: AsyncSession,
+    ) -> list[UserLOVResponse]:
+
+        result = await user_repository.get_lov(db)
+
+        return [
+            UserLOVResponse(
+                id=user.id,
+                full_name=user.full_name,
+            )
+            for user in result
+    ]
+
+    async def get_lov_customer(
+        self,
+        db: AsyncSession,
+    ) -> list[UserLOVResponse]:
+
+        result = await user_repository.get_customer_lov(db)
+
+        return [
+            UserLOVResponse(
+                id=user.id,
+                full_name=user.full_name,
+            )
+            for user in result
+    ]
+
     async def get_all(self, db: AsyncSession, user_id: UUID) -> list[UserRead]:
         role_names = set(await user_repository.get_role_names(db, user_id))
 

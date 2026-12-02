@@ -1,5 +1,6 @@
 from app.services.audit_log_service import AuditLogService
 
+
 class BookingAudit:
 
     def __init__(self, db):

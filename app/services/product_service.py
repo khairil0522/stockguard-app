@@ -17,7 +17,12 @@ from app.errors.product import (
 from app.models import Inventory, Product
 from app.repositories.inventory_repository import inventory_repository
 from app.repositories.product_repository import product_repository
-from app.schemas.product import ProductCreate, ProductRead, ProductUpdate
+from app.schemas.product import (
+    ProductCreate,
+    ProductLOVResponse,
+    ProductRead,
+    ProductUpdate,
+)
 from app.services.storage_service import storage_service
 
 
@@ -55,6 +60,7 @@ class ProductService:
                 sku=payload.sku,
                 name=payload.name,
                 unit_price=payload.unit_price,
+                min_stock=payload.min_stock,
                 description=payload.description,
                 is_active=True,
             )
@@ -102,6 +108,31 @@ class ProductService:
                 ) from exc
 
             raise
+
+    async def get_lov(self, db: AsyncSession):
+        result = []
+
+        products = await product_repository.get_lov(db)
+
+        for product in products:
+            image_url = None
+
+            if product.image_key:
+                image_url = storage_service.generate_presigned_url(
+                    object_key=product.image_key,
+                )
+
+            result.append(
+                ProductLOVResponse(
+                    id=product.id,
+                    name=product.name,
+                    sku=product.sku,
+                    price=product.unit_price,
+                    image=image_url,
+                )
+            )
+
+        return result
 
 
     async def get_all(self, db: AsyncSession, page: int = 1, limit: int = 10):

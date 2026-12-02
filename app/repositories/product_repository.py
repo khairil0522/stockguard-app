@@ -9,6 +9,16 @@ from app.models.products import Product
 
 class ProductRepository:
 
+    async def get_lov(self, db: AsyncSession) -> list[Product]:
+
+        result = await db.execute(
+            select(Product)
+            .where(Product.is_active.is_(True))
+            .order_by(Product.name)
+        )
+
+        return result.scalars().all()
+
     async def get_all(self, db: AsyncSession, offset: int, limit: int) -> list[Product]:
 
         result = await db.execute(

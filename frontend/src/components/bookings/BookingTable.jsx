@@ -1,5 +1,6 @@
 import { Check, Eye, X } from "lucide-react";
 import ActionButton from "../common/ActionButton";
+import { formatDateID, formatCurrency } from "../../utils/formatters";
 
 const BookingTable = ({
     bookings = [],
@@ -57,7 +58,7 @@ const BookingTable = ({
 
                                     {/* Booking Code */}
                                     <td className="px-5 py-4">
-                                        <p className="font-medium text-white">
+                                        <p className="px-6 py-4 text-xs font-mono text-gray-300">
                                             {booking.code}
                                         </p>
                                     </td>
@@ -72,7 +73,7 @@ const BookingTable = ({
                                     {/* Total Payment */}
                                     <td className="px-5 py-4">
                                         <p className="text-sm font-medium text-white">
-                                            {booking.total_payment}
+                                            {formatCurrency(booking.total_payment)}
                                         </p>
                                     </td>
 
@@ -96,7 +97,7 @@ const BookingTable = ({
                                     {/* Expiry */}
                                     <td className="px-5 py-4">
                                         <p className="text-sm text-slate-400">
-                                            {booking.expiry_in}
+                                            {formatDateID(booking.expiry_in)}
                                         </p>
                                     </td>
 
@@ -117,22 +118,25 @@ const BookingTable = ({
                                                     onView?.(booking)
                                                 }
                                             />
+                                            {booking.status === "pending" && (
+                                                <>
+                                                    <ActionButton
+                                                        type="confirm"
+                                                        label="Confirm"
+                                                        onClick={() =>
+                                                            onConfirm?.(booking)
+                                                        }
+                                                    />
 
-                                            <ActionButton
-                                                type="confirm"
-                                                label="Confirm"
-                                                onClick={() =>
-                                                    onConfirm?.(booking)
-                                                }
-                                            />
-
-                                            <ActionButton
-                                                type="cancel"
-                                                label="Cancel"
-                                                onClick={() =>
-                                                    onCancel?.(booking)
-                                                }
-                                            />
+                                                    <ActionButton
+                                                        type="cancel"
+                                                        label="Cancel"
+                                                        onClick={() =>
+                                                            onCancel?.(booking)
+                                                        }
+                                                    />
+                                                </>
+                                            )}
 
                                         </div>
                                     </td>
@@ -203,7 +207,7 @@ const BookingTable = ({
                                     </p>
 
                                     <p className="mt-1 text-sm font-medium text-white">
-                                        {booking.total_payment}
+                                        {formatCurrency(booking.total_payment)}
                                     </p>
                                 </div>
 
@@ -213,7 +217,7 @@ const BookingTable = ({
                                     </p>
 
                                     <p className="mt-1 text-sm text-slate-400">
-                                        {booking.expiry_in}
+                                        {formatDateID(booking.expiry_in)}
                                     </p>
                                 </div>
 
@@ -238,23 +242,25 @@ const BookingTable = ({
                                         onView?.(booking)
                                     }
                                 />
+                                {booking.status === "pending" && (
+                                    <>
+                                        <ActionButton
+                                            type="confirm"
+                                            label="Confirm"
+                                            onClick={() =>
+                                                onConfirm?.(booking)
+                                            }
+                                        />
 
-                                <ActionButton
-                                    type="confirm"
-                                    label="Confirm"
-                                    onClick={() =>
-                                        onConfirm?.(booking)
-                                    }
-                                />
-
-                                <ActionButton
-                                    type="cancel"
-                                    label="Cancel"
-                                    onClick={() =>
-                                        onCancel?.(booking)
-                                    }
-                                />
-
+                                        <ActionButton
+                                            type="cancel"
+                                            label="Cancel"
+                                            onClick={() =>
+                                                onCancel?.(booking)
+                                            }
+                                        />
+                                    </>
+                                )}
                             </div>
                         </div>
                     ))

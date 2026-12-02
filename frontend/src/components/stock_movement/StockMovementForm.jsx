@@ -1,32 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, X } from "lucide-react";
-
-const products = [
-    {
-        id: 1,
-        name: "Logitech MX Master 3S",
-        sku: "LOG-MX3S",
-        stock: 24,
-    },
-    {
-        id: 2,
-        name: "Keychron K8 Pro",
-        sku: "KEY-K8PRO",
-        stock: 18,
-    },
-    {
-        id: 3,
-        name: "Dell UltraSharp U2723QE",
-        sku: "DELL-U2723",
-        stock: 7,
-    },
-];
+import { fetchInventory } from "../../services/inventoryService";
 
 export default function StockMovementForm({ onSubmit, onCancel }) {
 
     const [productSearch, setProductSearch] = useState("");
     const [isProductOpen, setIsProductOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState(null);
+    const [products, setProducts] = useState([]);
 
     const [form, setForm] = useState({
         product_id: "",
@@ -34,6 +15,19 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
         quantity: "",
         reason: "",
     });
+
+    const loadProducts = async () => {
+        try {
+            const data = await fetchInventory();
+            setProducts(data);
+        } catch (error) {
+            console.error("Failed to load products:", error);
+        }
+    };
+
+    useEffect(() => {
+        loadProducts();
+    }, []);
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -48,7 +42,7 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
         event.preventDefault();
 
         onSubmit({
-            product_id: selectedProduct.id,
+            product_id: selectedProduct.product_id,
             type: form.type,
             quantity: Number(form.quantity),
             reason: form.reason.trim(),
@@ -59,7 +53,7 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
         const keyword = productSearch.toLowerCase();
 
         return (
-            product.name.toLowerCase().includes(keyword) ||
+            product.product_name.toLowerCase().includes(keyword) ||
             product.sku.toLowerCase().includes(keyword)
         );
     });
@@ -110,7 +104,7 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
                                             >
                                                 <div className="min-w-0">
                                                     <p className="truncate text-sm font-medium text-white">
-                                                        {product.name}
+                                                        {product.product_name}
                                                     </p>
 
                                                     <p className="mt-1 text-[11px] text-slate-600">
@@ -124,7 +118,7 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
                                                     </p>
 
                                                     <p className="text-xs font-medium text-slate-400">
-                                                        {product.stock}
+                                                        {product.on_hand}
                                                     </p>
                                                 </div>
                                             </button>
@@ -143,7 +137,7 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
                         <div className="flex items-center justify-between rounded-lg border border-[#5b4618] bg-[#5b4618]/10 px-4 py-3">
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-medium text-white">
-                                    {selectedProduct.name}
+                                    {selectedProduct.product_name}
                                 </p>
 
                                 <p className="mt-1 text-[11px] text-slate-500">
@@ -174,7 +168,7 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
                         </p>
 
                         <p className="mt-1 text-lg font-semibold text-white">
-                            {selectedProduct.stock}
+                            {selectedProduct.on_hand}
                         </p>
                     </div>
                 )}

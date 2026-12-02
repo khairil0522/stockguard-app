@@ -11,6 +11,33 @@ from app.models.users import User
 
 class UserRepository:
 
+    async def get_lov(self, db: AsyncSession) -> list[User]:
+
+        result = await db.execute(
+            select(User)
+            .where(User.is_active.is_(True))
+            .order_by(User.full_name)
+        )
+
+        return result.scalars().all()
+
+    async def get_customer_lov(self, db: AsyncSession) -> list[User]:
+
+        result = await db.execute(
+                select(User)
+                .join(User.roles)
+                .where(
+                    User.is_active.is_(True),
+                    Role.name == "CUSTOMER",
+                )
+                .order_by(User.full_name)
+                .options(
+                    selectinload(User.roles)
+                )
+            )
+
+        return result.scalars().all()
+
     async def get_by_id(self, db: AsyncSession, user_id: UUID) -> User | None:
 
         return await db.scalar(

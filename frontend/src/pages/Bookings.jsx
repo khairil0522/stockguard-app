@@ -1,171 +1,25 @@
-import { useMemo, useState } from "react";
-import { Plus, Search, SlidersHorizontal } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Plus, SlidersHorizontal } from "lucide-react";
 
 import Modal from "../components/common/Modal";
 import Pagination from "../components/common/Pagination";
 import BookingForm from "../components/bookings/BookingForm";
 import BookingTable from "../components/bookings/BookingTable";
 import BookingDetail from "../components/bookings/BookingDetail";
+import DialogBox from "../components/common/DialogBox";
 
-const dummyBookings = [
-    {
-        id: 1,
-        code: "BK-20261125-001",
-        customer: "Budi Santoso",
-        total_payment: "Rp 2.500.000",
-        status: "confirmed",
-        expiry_in: "—",
-        created_by: "Admin - Khairil",
-        items: [
-            {
-                id: 1,
-                product: "Logitech MX Master 3S",
-                sku: "LOG-MX3S-BLK",
-                quantity: 2,
-                unit_price: 750000,
-            },
-            {
-                id: 2,
-                product: "USB-C Hub",
-                sku: "USB-HUB-001",
-                quantity: 1,
-                unit_price: 500000,
-            },
-        ],
-    },
-    {
-        id: 2,
-        code: "BK-20261125-002",
-        customer: "Siti Rahma",
-        total_payment: "Rp 3.350.000",
-        status: "pending",
-        expiry_in: "11m 24s",
-        created_by: "Admin - Khairil",
-        items: [
-            {
-                id: 1,
-                product: "Logitech MX Master 3S",
-                sku: "LOG-MX3S-BLK",
-                quantity: 2,
-                unit_price: 750000,
-            },
-            {
-                id: 2,
-                product: "USB-C Hub",
-                sku: "USB-HUB-001",
-                quantity: 1,
-                unit_price: 500000,
-            },
-        ],
-    },
-    {
-        id: 3,
-        code: "BK-20261125-003",
-        customer: "Andi Pratama",
-        total_payment: "Rp 850.000",
-        status: "confirmed",
-        expiry_in: "—",
-        created_by: "Admin - Dodo",
-        items: [
-            {
-                id: 1,
-                product: "Logitech MX Master 3S",
-                sku: "LOG-MX3S-BLK",
-                quantity: 2,
-                unit_price: 750000,
-            },
-            {
-                id: 2,
-                product: "USB-C Hub",
-                sku: "USB-HUB-001",
-                quantity: 1,
-                unit_price: 500000,
-            },
-        ],
-    },
-    {
-        id: 4,
-        code: "BK-20261125-004",
-        customer: "Rina Amelia",
-        total_payment: "Rp 4.200.000",
-        status: "cancelled",
-        expiry_in: "—",
-        created_by: "Admin - Khairil",
-        items: [
-            {
-                id: 1,
-                product: "Logitech MX Master 3S",
-                sku: "LOG-MX3S-BLK",
-                quantity: 2,
-                unit_price: 750000,
-            },
-            {
-                id: 2,
-                product: "USB-C Hub",
-                sku: "USB-HUB-001",
-                quantity: 1,
-                unit_price: 500000,
-            },
-        ],
-    },
-    {
-        id: 5,
-        code: "BK-20261125-005",
-        customer: "Fajar Nugraha",
-        total_payment: "Rp 1.500.000",
-        status: "pending",
-        expiry_in: "13m 43s",
-        created_by: "Admin - Bayu",
-        items: [
-            {
-                id: 1,
-                product: "Logitech MX Master 3S",
-                sku: "LOG-MX3S-BLK",
-                quantity: 2,
-                unit_price: 750000,
-            },
-            {
-                id: 2,
-                product: "USB-C Hub",
-                sku: "USB-HUB-001",
-                quantity: 1,
-                unit_price: 500000,
-            },
-        ],
-    },
-    {
-        id: 6,
-        code: "BK-20261125-006",
-        customer: "Dewi Lestari",
-        total_payment: "Rp 2.100.000",
-        status: "confirmed",
-        expiry_in: "—",
-        created_by: "Admin - Khairil",
-        items: [
-            {
-                id: 1,
-                product: "Logitech MX Master 3S",
-                sku: "LOG-MX3S-BLK",
-                quantity: 2,
-                unit_price: 750000,
-            },
-            {
-                id: 2,
-                product: "USB-C Hub",
-                sku: "USB-HUB-001",
-                quantity: 1,
-                unit_price: 500000,
-            },
-        ],
-    },
-];
+import { fetchBookings, confirmBooking, cancelBooking } from "../services/bookingService";
 
 export default function Booking() {
-    const [bookings, setBookings] = useState(dummyBookings);
+    const [bookings, setBookings] = useState([]);
 
-    const [search, setSearch] = useState("");
     const [filterStatus, setFilterStatus] = useState("all");
     const [isFilterOpen, setIsFilterOpen] = useState(false);
+    const [bookingCode, setBookingCode] = useState("");
+    const [customerName, setCustomerName] = useState("");
+    const [createdBy, setCreatedBy] = useState("");
+    const [product, setProduct] = useState("");
+    const [loading, setLoading] = useState(false);
 
     const [currentPage, setCurrentPage] = useState(1);
 
@@ -174,100 +28,134 @@ export default function Booking() {
     const [isDetailOpen, setIsDetailOpen] = useState(false);
 
     const itemsPerPage = 5;
+    const [totalPages, setTotalPages] = useState(0);
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [dialog, setDialog] = useState({
+        isOpen: false,
+        title: "",
+        message: "",
+        type: "info",
+        onConfirm: null,
+    });
 
-    const filteredBookings = useMemo(() => {
-        const keyword = search.toLowerCase().trim();
-
-        return bookings.filter((booking) => {
-            const matchesSearch =
-                !keyword ||
-                booking.code.toLowerCase().includes(keyword) ||
-                booking.customer.toLowerCase().includes(keyword) ||
-                booking.created_by.toLowerCase().includes(keyword);
-
-            const matchesStatus =
-                filterStatus === "all" ||
-                booking.status === filterStatus;
-
-            return matchesSearch && matchesStatus;
-        });
-    }, [bookings, search, filterStatus]);
-
-    const totalPages = Math.ceil(
-        filteredBookings.length / itemsPerPage
-    );
-
-    const paginatedBookings = filteredBookings.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
-
-    const handleSearchChange = (value) => {
-        setSearch(value);
+    const handleFilterChange = (setter) => (value) => {
+        setter(value);
         setCurrentPage(1);
     };
 
-    const handleFilterChange = (value) => {
-        setFilterStatus(value);
-        setCurrentPage(1);
-    };
+    useEffect(() => {
+        const loadBookings = async () => {
+            try {
+                setLoading(true);
 
-    const handleCreateBooking = (payload) => {
-        const newBooking = {
-            id: Date.now(),
-            code: `BK-20261125-${String(
-                bookings.length + 1
-            ).padStart(3, "0")}`,
-            customer: payload.customer,
-            total_payment: "Rp 0",
-            status: "pending",
-            expiry_in: "02h 00m",
-            created_by: "Admin - Khairil",
+                const response = await fetchBookings(
+                    currentPage,
+                    itemsPerPage,
+                    filterStatus === "all" ? null : filterStatus.toUpperCase(),
+                    bookingCode,
+                    customerName,
+                    createdBy,
+                    product
+                );
+
+                setBookings(response.items);
+                setTotalPages(response.total_pages);
+            } catch (error) {
+                console.error("Failed to fetch bookings:", error);
+            } finally {
+                setLoading(false);
+            }
         };
 
-        setBookings((current) => [
-            newBooking,
-            ...current,
-        ]);
+        loadBookings();
+    }, [currentPage, filterStatus, bookingCode, customerName, createdBy, product, refreshKey]);
 
+    const handleCreateBooking = () => {
         setIsFormOpen(false);
         setCurrentPage(1);
+        setRefreshKey((current) => current + 1);
     };
 
     const handleView = (booking) => {
         console.log("SELECTED BOOKING:", booking);
-        console.log("BOOKING ITEMS:", booking.items);
+        console.log("BOOKING ITEMS:", booking.item_list);
 
         setSelectedBooking(booking);
         setIsDetailOpen(true);
     };
 
     const handleConfirm = (booking) => {
-        setBookings((current) =>
-            current.map((item) =>
-                item.id === booking.id
-                    ? {
-                        ...item,
-                        status: "confirmed",
-                        expiry_in: "—",
-                    }
-                    : item
-            )
-        );
+        setDialog({
+            isOpen: true,
+            title: "Confirm Booking",
+            message: `Are you sure you want to confirm booking ${booking.code}?`,
+            type: "confirm",
+            onConfirm: async () => {
+                try {
+                    await confirmBooking(booking.id);
+
+                    setDialog((current) => ({
+                        ...current,
+                        isOpen: false,
+                    }));
+
+                    setRefreshKey((current) => current + 1);
+                } catch (error) {
+                    console.error("Failed to confirm booking:", error);
+
+                    setDialog({
+                        isOpen: true,
+                        title: "Confirm Booking Failed",
+                        message:
+                            error.response?.data?.detail ||
+                            "Failed to confirm booking.",
+                        type: "error",
+                        onConfirm: () =>
+                            setDialog((current) => ({
+                                ...current,
+                                isOpen: false,
+                            })),
+                    });
+                }
+            },
+        });
     };
 
     const handleCancel = (booking) => {
-        setBookings((current) =>
-            current.map((item) =>
-                item.id === booking.id
-                    ? {
-                        ...item,
-                        status: "cancelled",
-                        expiry_in: "—",
-                    }
-                    : item
-            )
-        );
+        setDialog({
+            isOpen: true,
+            title: "Cancel Booking",
+            message: `Are you sure you want to cancel booking ${booking.code}?`,
+            type: "confirm",
+            onConfirm: async () => {
+                try {
+                    await cancelBooking(booking.id);
+
+                    setDialog((current) => ({
+                        ...current,
+                        isOpen: false,
+                    }));
+
+                    setRefreshKey((current) => current + 1);
+                } catch (error) {
+                    console.error("Failed to cancel booking:", error);
+
+                    setDialog({
+                        isOpen: true,
+                        title: "Cancel Booking Failed",
+                        message:
+                            error.response?.data?.detail ||
+                            "Failed to cancel booking.",
+                        type: "error",
+                        onConfirm: () =>
+                            setDialog((current) => ({
+                                ...current,
+                                isOpen: false,
+                            })),
+                    });
+                }
+            },
+        });
     };
 
     return (
@@ -295,23 +183,57 @@ export default function Booking() {
             </div>
 
             {/* Toolbar */}
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-6 flex flex-col gap-3 xl:flex-row xl:items-center">
 
-                {/* Search */}
+                {/* Booking Code */}
                 <div className="relative flex-1">
-                    <Search
-                        size={17}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
-                    />
-
                     <input
                         type="text"
-                        placeholder="Search bookings..."
-                        value={search}
-                        onChange={(e) => {
-                            handleSearchChange(e.target.value);
-                        }}
-                        className="w-full rounded-lg border border-[#292929] bg-[#111113] py-2.5 pl-10 pr-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#5b4618]"
+                        placeholder="Booking Code"
+                        value={bookingCode}
+                        onChange={(e) =>
+                            handleFilterChange(setBookingCode)(e.target.value)
+                        }
+                        className="w-full rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#5b4618]"
+                    />
+                </div>
+
+                {/* Customer */}
+                <div className="relative flex-1">
+                    <input
+                        type="text"
+                        placeholder="Customer Name"
+                        value={customerName}
+                        onChange={(e) =>
+                            handleFilterChange(setCustomerName)(e.target.value)
+                        }
+                        className="w-full rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#5b4618]"
+                    />
+                </div>
+
+                {/* Created By */}
+                <div className="relative flex-1">
+                    <input
+                        type="text"
+                        placeholder="Created By"
+                        value={createdBy}
+                        onChange={(e) =>
+                            handleFilterChange(setCreatedBy)(e.target.value)
+                        }
+                        className="w-full rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#5b4618]"
+                    />
+                </div>
+
+                {/* Product */}
+                <div className="relative flex-1">
+                    <input
+                        type="text"
+                        placeholder="Product"
+                        value={product}
+                        onChange={(e) =>
+                            handleFilterChange(setProduct)(e.target.value)
+                        }
+                        className="w-full rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#5b4618]"
                     />
                 </div>
 
@@ -398,7 +320,7 @@ export default function Booking() {
             {/* Table */}
             <div className="mt-5">
                 <BookingTable
-                    bookings={paginatedBookings}
+                    bookings={bookings}
                     onView={handleView}
                     onConfirm={handleConfirm}
                     onCancel={handleCancel}
@@ -450,6 +372,20 @@ export default function Booking() {
                     }}
                 />
             </Modal>
+
+            <DialogBox
+                isOpen={dialog.isOpen}
+                title={dialog.title}
+                message={dialog.message}
+                type={dialog.type}
+                onConfirm={dialog.onConfirm}
+                onCancel={() =>
+                    setDialog((current) => ({
+                        ...current,
+                        isOpen: false,
+                    }))
+                }
+            />
         </div>
     );
 }

@@ -19,6 +19,7 @@ from app.models.users import User
 from app.schemas.user import (
     UserCreate,
     UserDetailRead,
+    UserLOVResponse,
     UserRead,
     UserRoleUpdate,
     UserUpdate,
@@ -47,6 +48,24 @@ async def get_users(
             status_code=exc.status_code,
             detail=exc.detail,
         )
+
+@router.get(
+    "/lov",
+    response_model=list[UserLOVResponse],
+)
+async def get_users_lov(
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    return await user_service.get_lov(db)
+
+@router.get(
+    "/lov/customer",
+    response_model=list[UserLOVResponse],
+)
+async def get_users_lov_customer(
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    return await user_service.get_lov_customer(db)
 
 @router.get(
     "/{user_id}",

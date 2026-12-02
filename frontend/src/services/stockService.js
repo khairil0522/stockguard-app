@@ -1,7 +1,14 @@
 import apiClient from "./apiClients";
 
-export async function fetchStockMovements() {
-    const response = await apiClient.get("/stocks")
+export async function fetchStockMovements(page = 1, limit = 5, movementType = null, search = null) {
+    const response = await apiClient.get("/stocks/", {
+        params: {
+            page,
+            limit,
+            movement_type: movementType,
+            search: search || null,
+        },
+    });
     return response.data;
 }
 
@@ -18,4 +25,4 @@ export async function createStockAdjustment(product_id, payload) {
     );
 
     return response.data;
-}   
+}

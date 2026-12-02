@@ -1,7 +1,26 @@
-__pycache__
+# Frontend
+frontend/
+node_modules/
+dist/
+
+# Backend
+__pycache__/
 *.pyc
-.pytest_cache
-.venv
+.pytest_cache/
+.mypy_cache/
+
+# Environment
 .env
-.git
+.env.*
+
+# Git
+.git/
 .gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

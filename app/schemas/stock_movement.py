@@ -1,6 +1,6 @@
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
-from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -34,6 +34,7 @@ class StockAdjustmentHistoryRead(BaseModel):
     new_on_hand: int
     reason: str
     product_name: str
+    created_at: datetime
 
 class StockMovementHistoryByProduct(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -45,3 +46,10 @@ class StockMovementHistoryByProduct(BaseModel):
     quantity: int
     reason: str
     product_name: str
+
+class StockMovementPaginationRead(BaseModel):
+    items: list[StockAdjustmentHistoryRead]
+    page: int
+    limit: int
+    total: int
+    total_pages: int

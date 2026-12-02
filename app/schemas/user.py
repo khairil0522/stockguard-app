@@ -1,5 +1,7 @@
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict
+
 
 class UserRead(BaseModel):
     id : UUID
@@ -37,3 +39,9 @@ class UserUpdate(BaseModel):
 
 class UserRoleUpdate(BaseModel):
     role_id: UUID
+
+class UserLOVResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
+    id: UUID
+    full_name: str

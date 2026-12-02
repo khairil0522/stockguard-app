@@ -156,7 +156,7 @@ class DashboardRepository:
         result = await db.execute(
             select(
                 AuditLog.created_at,
-                User.username,
+                User.full_name,
                 AuditLog.action,
                 AuditLog.entity_type,
                 AuditLog.description,
@@ -167,13 +167,13 @@ class DashboardRepository:
                 isouter=True,
             )
             .order_by(AuditLog.created_at.desc())
-            .limit(3)
+            .limit(limit)
         )
 
         return [
             {
                 "time": row.created_at,
-                "actor": row.username or "System",
+                "actor": row.full_name or "System",
                 "action": row.action,
                 "entity": row.entity_type,
                 "description": row.description,

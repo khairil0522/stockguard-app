@@ -1,10 +1,11 @@
+from math import ceil
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.adjustment_audit import AdjustmentAudit
 from app.errors.product import ProductInactiveError, ProductNotFoundError
-from app.errors.stock import InsufficientStockError, StockNotFoundError
+from app.errors.stock import InsufficientStockError
 from app.models import StockMovement
 from app.repositories.inventory_repository import inventory_repository
 from app.repositories.product_repository import product_repository
@@ -86,13 +87,16 @@ class StockAdjustmentService:
 
             raise
 
-    async def get_data(self, db: AsyncSession):
-        get_stocks = await stock_movement_repository.get_recent_with_product_name(db, limit=5)
+    async def get_data(self, db: AsyncSession, page: int = 1, limit: int = 10, movement_type: str | None = None, search: str | None = None):
+        offset = (page - 1) * limit
 
-        if len(get_stocks) == 0:
-            raise(StockNotFoundError())
+        get_stocks = await stock_movement_repository.get_all(db, offset, limit, movement_type, search)
 
-        return [
+        total = await stock_movement_repository.count_all(db, movement_type, search)
+
+        total_pages = ceil(total / limit) if total else 0
+
+        items = [
             {
                 "id": movement.id,
                 "product_id": movement.product_id,
@@ -102,9 +106,18 @@ class StockAdjustmentService:
                 "new_on_hand": movement.new_on_hand,
                 "reason": movement.reason,
                 "product_name": product_name,
+                "created_at": movement.created_at,
             }
             for movement, product_name in get_stocks
-    ]
+        ]
+
+        return {
+                "items": items,
+                "page": page,
+                "limit": limit,
+                "total": total,
+                "total_pages": total_pages,
+            }
 
     async def get_by_product(self, db: AsyncSession, product_id: UUID):
         get_stock = await stock_movement_repository.get_by_product_with_product_name(db, product_id)

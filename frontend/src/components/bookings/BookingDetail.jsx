@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock3, User, CalendarDays } from "lucide-react";
 import { formatCurrency } from "../../utils/formatters";
+import noImage from "../../assets/no-image.png";
 
 const BookingDetail = ({ booking, onClose }) => {
     if (!booking) return null;
@@ -102,7 +103,7 @@ const BookingDetail = ({ booking, onClose }) => {
                             </p>
 
                             <p className="mt-1.5 text-base font-semibold text-[#d9a928]">
-                                {booking.total_payment}
+                                {formatCurrency(booking.total_payment, "IDR")}
                             </p>
                         </div>
                     </div>
@@ -119,49 +120,72 @@ const BookingDetail = ({ booking, onClose }) => {
                     </div>
 
                     <div className="divide-y divide-[#292929]">
-                        {booking.items?.length > 0 ? (
-                            booking.items.map((item) => {
+                        {booking.item_list?.length > 0 ? (
+                            booking.item_list.map((item) => {
                                 const subtotal =
-                                    item.quantity * item.unit_price;
+                                    item.qty * item.unit_price;
 
                                 return (
                                     <div
-                                        key={item.id}
-                                        className="grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-[1fr_80px_140px_140px] sm:items-center"
+                                        key={item.product_id}
+                                        className="grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-[56px_1fr_80px_140px_140px] sm:items-center"
                                     >
+                                        {/* Product Image */}
+                                        <div className="h-14 w-14 overflow-hidden rounded-lg border border-[#292929] bg-[#18181b]">
+                                            <img
+                                                src={item.product_image ?? noImage}
+                                                alt={item.product_name}
+                                                className="h-full w-full object-cover"
+                                            />
+                                        </div>
+
+                                        {/* Product */}
                                         <div>
                                             <p className="text-sm font-medium text-white">
-                                                {item.product}
+                                                {item.product_name}
                                             </p>
+
                                             <p className="mt-1 text-xs text-slate-500">
-                                                SKU: {item.sku}
+                                                Product ID: {item.product_id}
                                             </p>
                                         </div>
 
+                                        {/* Quantity */}
                                         <div>
                                             <p className="text-xs text-slate-500 sm:hidden">
                                                 Quantity
                                             </p>
+
                                             <p className="text-sm text-slate-300">
-                                                {item.quantity}
+                                                {item.qty}
                                             </p>
                                         </div>
 
+                                        {/* Unit Price */}
                                         <div>
                                             <p className="text-xs text-slate-500 sm:hidden">
                                                 Unit Price
                                             </p>
+
                                             <p className="text-sm text-slate-300">
-                                                {formatCurrency(item.unit_price, "IDR")}
+                                                {formatCurrency(
+                                                    item.unit_price,
+                                                    "IDR"
+                                                )}
                                             </p>
                                         </div>
 
+                                        {/* Subtotal */}
                                         <div>
                                             <p className="text-xs text-slate-500 sm:hidden">
                                                 Subtotal
                                             </p>
+
                                             <p className="text-sm font-semibold text-[#d9a928]">
-                                                {formatCurrency(subtotal, "IDR")}
+                                                {formatCurrency(
+                                                    subtotal,
+                                                    "IDR"
+                                                )}
                                             </p>
                                         </div>
                                     </div>

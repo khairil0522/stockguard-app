@@ -1,17 +1,20 @@
 import { ChevronDown, Search, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import noImage from "../../assets/no-image.png";
+import { formatCurrency } from "../../utils/formatters";
 
 const BookingItemRow = ({
     item,
     products = [],
     onChange,
     onRemove,
+    canRemove = true,
 }) => {
     const [search, setSearch] = useState("");
     const [isOpen, setIsOpen] = useState(false);
     const wrapperRef = useRef(null);
 
-    const selectedProduct = products.find(
+    const product = products.find(
         (product) => product.id === item.product_id
     );
 
@@ -25,7 +28,7 @@ const BookingItemRow = ({
     });
 
     const subtotal =
-        (selectedProduct?.price ?? item.unit_price ?? 0) *
+        (product?.price ?? item.unit_price ?? 0) *
         Number(item.quantity || 0);
 
     useEffect(() => {
@@ -50,7 +53,7 @@ const BookingItemRow = ({
             product_id: product.id,
             quantity: item.quantity || 1,
             unit_price: product.price,
-            image: product.image,
+            image: product.image ?? noImage,
         });
 
         setSearch(product.name);
@@ -115,7 +118,7 @@ const BookingItemRow = ({
                                         <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#292929] bg-[#18181a]">
                                             {product.image ? (
                                                 <img
-                                                    src={product.image}
+                                                    src={product.image ?? noImage}
                                                     alt={product.name}
                                                     className="h-full w-full object-cover"
                                                 />
@@ -136,10 +139,7 @@ const BookingItemRow = ({
                                             </p>
 
                                             <p className="mt-1 text-xs font-semibold text-[#d9a928]">
-                                                Rp{" "}
-                                                {product.price.toLocaleString(
-                                                    "id-ID"
-                                                )}
+                                                {formatCurrency(product.price)}
                                             </p>
                                         </div>
                                     </button>
@@ -179,10 +179,8 @@ const BookingItemRow = ({
                     </label>
 
                     <div className="rounded-lg border border-[#292929] bg-[#18181a] px-3 py-2.5 text-sm text-slate-300">
-                        {selectedProduct
-                            ? `Rp ${selectedProduct.price.toLocaleString(
-                                  "id-ID"
-                              )}`
+                        {product
+                            ? formatCurrency(product.price)
                             : "-"}
                     </div>
                 </div>
@@ -194,31 +192,33 @@ const BookingItemRow = ({
                     </label>
 
                     <div className="rounded-lg border border-[#292929] bg-[#18181a] px-3 py-2.5 text-sm font-semibold text-[#d9a928]">
-                        {selectedProduct
-                            ? `Rp ${subtotal.toLocaleString("id-ID")}`
+                        {product
+                            ? formatCurrency(subtotal)
                             : "-"}
                     </div>
                 </div>
 
                 {/* Remove */}
-                <button
-                    type="button"
-                    onClick={() => onRemove(item.id)}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#292929] bg-[#111113] text-slate-500 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
-                    title="Remove item"
-                >
-                    <Trash2 size={16} />
-                </button>
+                {canRemove && (
+                    <button
+                        type="button"
+                        onClick={() => onRemove(item.id)}
+                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#292929] bg-[#111113] text-slate-500 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
+                        title="Remove item"
+                    >
+                        <Trash2 size={16} />
+                    </button>
+                )}
             </div>
 
             {/* Selected product preview */}
-            {selectedProduct && (
+            {product && (
                 <div className="mt-4 flex items-center gap-3 rounded-lg border border-[#292929] bg-[#0d0d0e] p-3">
                     <div className="h-10 w-10 overflow-hidden rounded-lg border border-[#292929]">
-                        {selectedProduct.image ? (
+                        {product.image ? (
                             <img
-                                src={selectedProduct.image}
-                                alt={selectedProduct.name}
+                                src={product.image ?? noImage}
+                                alt={product.name}
                                 className="h-full w-full object-cover"
                             />
                         ) : (
@@ -233,7 +233,7 @@ const BookingItemRow = ({
                             Selected Product
                         </p>
                         <p className="mt-0.5 text-sm font-medium text-white">
-                            {selectedProduct.name}
+                            {product.name}
                         </p>
                     </div>
                 </div>

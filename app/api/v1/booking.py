@@ -16,8 +16,9 @@ from app.errors.booking import (
 )
 from app.errors.inventory import InventoryNotFoundError
 from app.errors.product import ProductNotFoundError
+from app.models.bookings import BookingStatus
 from app.models.users import User
-from app.schemas.booking import BookingCreate
+from app.schemas.booking import BookingCreate, BookingListResponse
 from app.services.booking_service import booking_service
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
@@ -29,19 +30,36 @@ CURRENT_USER = Depends(get_current_user)
     "",
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permission("booking.read"))],
+    response_model=BookingListResponse,
 )
 async def get_bookings(
     current_user: User = CURRENT_USER,
     db: AsyncSession = DEPENDENCY_DB,
     page: int = 1,
-    limit: int = 10
+    limit: int = 10,
+    status: BookingStatus | None = None,
+    booking_code: str | None = None,
+    customer_name: str | None = None,
+    created_by: str | None = None,
+    product: str | None = None,
 ):
     try:
-        return await booking_service.get_all(db, current_user.id, page, limit)
+        return await booking_service.get_all(
+            db,
+            current_user.id,
+            page,
+            limit,
+            status,
+            booking_code,
+            customer_name,
+            created_by,
+            product,
+        )
+
     except RoleNotFoundError as exc:
         raise HTTPException(
-            status_code = exc.status_code,
-            detail = exc.detail
+            status_code=exc.status_code,
+            detail=exc.detail
         )
 
 @router.post(

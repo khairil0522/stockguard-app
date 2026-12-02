@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.permission import DEPENDENCY_DB
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user, require_permission
 from app.errors.inventory import InventoryNotFoundError
@@ -18,6 +19,7 @@ from app.models.users import User
 from app.schemas.product import (
     ProductCreate,
     ProductDetailRead,
+    ProductLOVResponse,
     ProductRead,
     ProductResponse,
     ProductStatusUpdate,
@@ -65,6 +67,14 @@ async def get_products(
     limit: int = Query(1, ge=1, le=100)
 ):
     return await product_service.get_all(db, page, limit)
+
+@router.get(
+        "/lov", 
+        response_model=list[ProductLOVResponse],
+        status_code=status.HTTP_200_OK
+)
+async def get_product_lov(db: AsyncSession = DEPENDENCY_DB):
+    return await product_service.get_lov(db)
 
 
 @router.get(
