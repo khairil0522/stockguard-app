@@ -137,7 +137,7 @@ export default function BookingForm({ onSubmit, onCancel }) {
                     isOpen: true,
                     title: "Invalid Booking",
                     message: "Customer must be selected.",
-                    type: "warning",
+                    type: "error",
                 });
 
                 return;
@@ -148,7 +148,7 @@ export default function BookingForm({ onSubmit, onCancel }) {
                     isOpen: true,
                     title: "Invalid Booking",
                     message: "At least one booking item is required.",
-                    type: "warning",
+                    type: "error",
                 });
 
                 return;
@@ -166,7 +166,7 @@ export default function BookingForm({ onSubmit, onCancel }) {
                     title: "Invalid Booking",
                     message:
                         "Please select a product and enter a valid quantity for every item.",
-                    type: "warning",
+                    type: "error",
                 });
 
                 return;

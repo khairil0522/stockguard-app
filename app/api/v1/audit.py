@@ -20,8 +20,20 @@ CURRENT_USER_DEPENDENCY = Depends(get_current_user)
 
 @router.get("/show",response_model=AuditLogResponse, 
             dependencies=[Depends(require_permission("auditlog.read"))],)
-async def audit_log(db: AsyncSession = DB_SESSION_DEPENDENCY):
-    return await AuditLogService.show(db)
+async def audit_log(
+    db: AsyncSession = DB_SESSION_DEPENDENCY,
+    page: int = 1,
+    limit: int = 10,
+    search: str | None = None,
+    event_type: str | None = None,
+):
+    return await AuditLogService.show(
+        db=db,
+        page=page,
+        limit=limit,
+        search=search,
+        event_type=event_type,
+    )
 
 @router.get(
     "/{log_id}",

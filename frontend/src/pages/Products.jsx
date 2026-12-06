@@ -1,309 +1,73 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Search, SlidersHorizontal } from "lucide-react";
 import Modal from "../components/common/Modal";
 import ProductForm from "../components/products/ProductForm";
 import ProductTable from "../components/products/ProductTable";
 import Pagination from "../components/common/Pagination";
 import ProductDetails from "../components/products/ProductDetail";
+import { fetchProducts, fetchProductDetail, updateProductStatus } from "../services/productService";
+import DialogBox from "../components/common/DialogBox";
 
 const Products = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [filterStatus, setFilterStatus] = useState("all");
     const [isFilterOpen, setIsFilterOpen] = useState(false);
-    const [currentPage, setCurrentPage] = useState(1); //pagination
+    const [currentPage, setCurrentPage] = useState(1);
 
-    const products = [
-        {
-            id: 1,
-            name: "Logitech MX Master 3S",
-            sku: "LOG-MX3S-BLK",
-            category: "Accessories",
-            stock: 42,
-            status: "Active",
-        },
-        {
-            id: 2,
-            name: "Keychron K8 Pro",
-            sku: "KEY-K8P-RGB",
-            category: "Accessories",
-            stock: 27,
-            status: "Active",
-        },
-        {
-            id: 3,
-            name: "Anker 565 USB-C Hub",
-            sku: "ANK-565-HUB",
-            category: "Accessories",
-            stock: 18,
-            status: "Active",
-        },
-        {
-            id: 4,
-            name: "Samsung T7 Shield 1TB",
-            sku: "SAM-T7S-1TB",
-            category: "Storage",
-            stock: 31,
-            status: "Active",
-        },
-        {
-            id: 5,
-            name: "Kingston DataTraveler 128GB",
-            sku: "KIN-DT-128G",
-            category: "Storage",
-            stock: 76,
-            status: "Active",
-        },
-        {
-            id: 6,
-            name: "WD Blue SN580 1TB",
-            sku: "WDB-SN580-1T",
-            category: "Storage",
-            stock: 14,
-            status: "Active",
-        },
-        {
-            id: 7,
-            name: "Corsair Vengeance 16GB DDR5",
-            sku: "COR-VEN-16D5",
-            category: "Components",
-            stock: 23,
-            status: "Active",
-        },
-        {
-            id: 8,
-            name: "ASUS Prime B650M-A",
-            sku: "ASU-B650M-A",
-            category: "Components",
-            stock: 9,
-            status: "Active",
-        },
-        {
-            id: 9,
-            name: "AMD Ryzen 5 7600",
-            sku: "AMD-R5-7600",
-            category: "Processors",
-            stock: 12,
-            status: "Active",
-        },
-        {
-            id: 10,
-            name: "Intel Core i5-14400F",
-            sku: "INT-I5-144F",
-            category: "Processors",
-            stock: 8,
-            status: "Active",
-        },
-        {
-            id: 11,
-            name: "AOC 24G2SP 24-inch",
-            sku: "AOC-24G2SP",
-            category: "Monitors",
-            stock: 16,
-            status: "Active",
-        },
-        {
-            id: 12,
-            name: "LG UltraGear 27GR75Q",
-            sku: "LG-27GR75Q",
-            category: "Monitors",
-            stock: 7,
-            status: "Active",
-        },
-        {
-            id: 13,
-            name: "Dell P2422H",
-            sku: "DEL-P2422H",
-            category: "Monitors",
-            stock: 11,
-            status: "Active",
-        },
-        {
-            id: 14,
-            name: "Epson L3250",
-            sku: "EPS-L3250",
-            category: "Printers",
-            stock: 5,
-            status: "Active",
-        },
-        {
-            id: 15,
-            name: "Canon PIXMA G3730",
-            sku: "CAN-G3730",
-            category: "Printers",
-            stock: 4,
-            status: "Active",
-        },
-        {
-            id: 16,
-            name: "Brother HL-L3240CDW",
-            sku: "BRO-L3240CD",
-            category: "Printers",
-            stock: 0,
-            status: "Inactive",
-        },
-        {
-            id: 17,
-            name: "TP-Link Archer AX23",
-            sku: "TPL-AX23-AX",
-            category: "Networking",
-            stock: 19,
-            status: "Active",
-        },
-        {
-            id: 18,
-            name: "Ubiquiti UniFi U6 Lite",
-            sku: "UBQ-U6-LITE",
-            category: "Networking",
-            stock: 6,
-            status: "Active",
-        },
-        {
-            id: 19,
-            name: "MikroTik hAP ax2",
-            sku: "MIK-HAP-AX2",
-            category: "Networking",
-            stock: 13,
-            status: "Active",
-        },
-        {
-            id: 20,
-            name: "APC Back-UPS 650VA",
-            sku: "APC-BK650-AS",
-            category: "Power",
-            stock: 10,
-            status: "Active",
-        },
-        {
-            id: 21,
-            name: "Belkin Surge Protector 6-Port",
-            sku: "BEL-SP6-001",
-            category: "Power",
-            stock: 28,
-            status: "Active",
-        },
-        {
-            id: 22,
-            name: "UGREEN 100W GaN Charger",
-            sku: "UGR-GAN100W",
-            category: "Power",
-            stock: 35,
-            status: "Active",
-        },
-        {
-            id: 23,
-            name: "Baseus 100W USB-C Cable",
-            sku: "BAS-CBL100W",
-            category: "Cables",
-            stock: 64,
-            status: "Active",
-        },
-        {
-            id: 24,
-            name: "Vention HDMI 2.1 Cable 2M",
-            sku: "VEN-HDMI21-2M",
-            category: "Cables",
-            stock: 47,
-            status: "Active",
-        },
-        {
-            id: 25,
-            name: "Belkin USB-C to Lightning Cable",
-            sku: "BEL-USBC-LTG",
-            category: "Cables",
-            stock: 21,
-            status: "Active",
-        },
-        {
-            id: 26,
-            name: "JBL Tune 770NC",
-            sku: "JBL-T770NC-BLK",
-            category: "Audio",
-            stock: 17,
-            status: "Active",
-        },
-        {
-            id: 27,
-            name: "Sony WH-CH520",
-            sku: "SNY-WHCH520",
-            category: "Audio",
-            stock: 25,
-            status: "Active",
-        },
-        {
-            id: 28,
-            name: "Razer BlackShark V2 X",
-            sku: "RAZ-BSV2X-BLK",
-            category: "Gaming",
-            stock: 9,
-            status: "Active",
-        },
-        {
-            id: 29,
-            name: "SteelSeries QcK Large",
-            sku: "STL-QCK-LRG",
-            category: "Gaming",
-            stock: 32,
-            status: "Active",
-        },
-        {
-            id: 30,
-            name: "Logitech C920 HD Pro",
-            sku: "LOG-C920-PRO",
-            category: "Webcams",
-            stock: 0,
-            status: "Inactive",
-        },
-    ];
+    const [products, setProducts] = useState([]);
+    const [totalPages, setTotalPages] = useState(0);
+    const [loading, setLoading] = useState(false);
+    const [reload, setReload] = useState(0)
+    const [dialog, setDialog] = useState({
+        isOpen: false,
+        title: "",
+        message: "",
+        type: "info",
+    });
 
-    const selectProduct = {
-        id: "730446ea-5076-48ce-bc35-44ef02fd1be7",
-        sku: "TES-APA-002",
-        name: "Barang Bagus Sekali",
-        description: "Ini Barang Bagus Sangat",
-        unit_price: 350000,
-        is_active: true,
-        image_url: "/products/test-product.png",
-        inventory: {
-            on_hand: 209,
-            reserved_qty: 0,
-            available_qty: 209,
-        },
-    };
+    useEffect(() => {
+        const loadProducts = async () => {
+            setLoading(true);
+
+            try {
+                const data = await fetchProducts(
+                    currentPage,
+                    5,
+                    search,
+                    filterStatus === "all"
+                        ? "all"
+                        : filterStatus === "active"
+                            ? "Active"
+                            : "Inactive"
+                );
+
+                setProducts(data.items);
+                setTotalPages(data.total_pages);
+            } catch (error) {
+                console.error("Failed to fetch products:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadProducts();
+    }, [currentPage, search, filterStatus, reload]);
 
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
 
-    const filteredProducts = products.filter((product) => {
-        const keyword = search.toLowerCase().trim();
+    const handleView = async (product) => {
+        try {
+            const detail = await fetchProductDetail(product.id);
 
-        const matchesSearch =
-            !keyword ||
-            product.name.toLowerCase().includes(keyword) ||
-            product.sku.toLowerCase().includes(keyword) ||
-            product.category.toLowerCase().includes(keyword);
-
-        const matchesStatus =
-            filterStatus === "all" ||
-            product.status.toLowerCase() === filterStatus;
-
-        return matchesSearch && matchesStatus;
-    });
-
-    const itemsPerPage = 5;
-
-    const totalPages = Math.ceil(
-        filteredProducts.length / itemsPerPage
-    );
-
-    const paginatedProducts = filteredProducts.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
-
-    const handleView = (product) => {
-        console.log("View product:", product);
+            setSelectedProduct(detail);
+            console.log(detail)
+            setIsDetailOpen(true);
+        } catch (error) {
+            console.error("Failed to fetch product detail:", error);
+        }
     };
 
     const handleEdit = (product) => {
@@ -312,7 +76,102 @@ const Products = () => {
     };
 
     const handleDelete = (product) => {
-        console.log("Delete product:", product);
+        setDialog({
+            isOpen: true,
+            title: "Deactivate Product",
+            message: `Apakah kamu yakin ingin menonaktifkan product "${product.name}"?`,
+            type: "confirm",
+            onConfirm: async () => {
+                try {
+                    await updateProductStatus(product.id, false);
+
+                    setReload((prev) => prev + 1);
+
+                    setDialog({
+                        isOpen: true,
+                        title: "Product Deactivated",
+                        message: "Product berhasil dinonaktifkan.",
+                        type: "success",
+                        onConfirm: () => {
+                            setDialog((prev) => ({
+                                ...prev,
+                                isOpen: false,
+                            }));
+                        },
+                    });
+                } catch (error) {
+                    setDialog({
+                        isOpen: true,
+                        title: "Cannot Deactivate Product",
+                        message:
+                            error.response?.data?.detail ??
+                            "Product tidak dapat dinonaktifkan.",
+                        type: "error",
+                        onConfirm: () => {
+                            setDialog({
+                                isOpen: false,
+                                title: "",
+                                message: "",
+                                type: "info",
+                                onConfirm: undefined,
+                                onCancel: undefined,
+                            });
+                        },
+                        onCancel: undefined,
+                    });
+                }
+            },
+            onCancel: () => {
+                setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                }));
+            },
+        });
+    };
+
+    const handleReactivate = (product) => {
+        setDialog({
+            isOpen: true,
+            title: "Reactivate Product",
+            message: `Apakah kamu yakin ingin mengaktifkan kembali product "${product.name}"?`,
+            type: "confirm",
+            onConfirm: async () => {
+                try {
+                    await updateProductStatus(product.id, true);
+
+                    setReload((prev) => prev + 1);
+
+                    setDialog({
+                        isOpen: true,
+                        title: "Product Reactivated",
+                        message: "Product berhasil diaktifkan kembali.",
+                        type: "success",
+                        onConfirm: () => {
+                            setDialog((prev) => ({
+                                ...prev,
+                                isOpen: false,
+                            }));
+                        },
+                    });
+                } catch (error) {
+                    setDialog({
+                        isOpen: true,
+                        title: "Cannot Reactivate Product",
+                        message:
+                            error.response?.data?.detail ??
+                            "Product tidak dapat diaktifkan kembali.",
+                        type: "error",
+                    });
+                }
+            },
+            onCancel: () => {
+                setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                }));
+            },
+        });
     };
 
     return (
@@ -415,13 +274,11 @@ const Products = () => {
                 {/* Product List */}
                 <div className="overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
                     <ProductTable
-                        products={paginatedProducts}
-                        onView={(product) => {
-                            setSelectedProduct(product);
-                            setIsDetailOpen(true);
-                        }}
+                        products={products}
+                        onView={handleView}
                         onEdit={handleEdit}
                         onDelete={handleDelete}
+                        onReactivate={handleReactivate}
                     />
                 </div>
 
@@ -446,6 +303,18 @@ const Products = () => {
                 >
                     <ProductForm
                         onClose={() => setIsModalOpen(false)}
+                        onSuccess={() => {
+                            setReload((prev) => prev + 1);
+
+                            setTimeout(() => {
+                                setDialog({
+                                    isOpen: true,
+                                    title: "Product Created",
+                                    message: "Product berhasil dibuat.",
+                                    type: "success",
+                                });
+                            }, 0);
+                        }}
                     />
                 </Modal>
             )}
@@ -462,9 +331,18 @@ const Products = () => {
                 >
                     <ProductForm
                         product={selectedProduct}
-                        onClose={() => {
-                            setIsEditOpen(false);
-                            setSelectedProduct(null);
+                        onClose={() => setIsEditOpen(false)}
+                        onSuccess={() => {
+                            setReload((prev) => prev + 1);
+
+                            setTimeout(() => {
+                                setDialog({
+                                    isOpen: true,
+                                    title: "Product Updated",
+                                    message: "Product berhasil diperbarui.",
+                                    type: "success",
+                                });
+                            }, 0);
                         }}
                     />
                 </Modal>
@@ -487,9 +365,16 @@ const Products = () => {
                         setSelectedProduct(null);
                     }}
                 />
-            `   </Modal>
+                `   </Modal>
             )}
-
+            <DialogBox
+                isOpen={dialog.isOpen}
+                title={dialog.title}
+                message={dialog.message}
+                type={dialog.type}
+                onConfirm={dialog.onConfirm}
+                onCancel={dialog.onCancel}
+            />
         </>
     );
 };

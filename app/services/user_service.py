@@ -1,4 +1,5 @@
 #User Management
+from math import ceil
 from uuid import UUID
 
 from sqlalchemy import select
@@ -25,14 +26,31 @@ from app.repositories.user_repository import user_repository
 from app.schemas.user import (
     UserCreate,
     UserDetailRead,
+    UserListResponse,
     UserLOVResponse,
     UserRead,
+    UserRoleRead,
     UserRoleUpdate,
     UserUpdate,
 )
 
 
 class UserService:
+    def validate_role_assignment(self, existing_roles: set[str], new_role: str):
+
+        # CUSTOMER tidak boleh dikombinasikan dengan role apa pun
+        if "CUSTOMER" in existing_roles or new_role == "CUSTOMER":
+            raise PermissionDeniedError()
+
+        # SUPERADMIN tidak boleh menerima role tambahan
+        if "SUPERADMIN" in existing_roles:
+            raise PermissionDeniedError()
+
+        # ADMIN dan SUPERADMIN hanya boleh menjadi role pertama
+        if new_role in {"ADMIN", "SUPERADMIN"} and existing_roles:
+            raise PermissionDeniedError()
+
+
     async def get_lov(
         self,
         db: AsyncSession,
@@ -63,44 +81,91 @@ class UserService:
             for user in result
     ]
 
-    async def get_all(self, db: AsyncSession, user_id: UUID) -> list[UserRead]:
-        role_names = set(await user_repository.get_role_names(db, user_id))
+    async def get_all(
+        self,
+        db: AsyncSession,
+        user_id: UUID,
+        page: int = 1,
+        limit: int = 10,
+        search: str | None = None,
+        activeStatus: str | None = None,
+    ) -> UserListResponse:
 
-        result = []
+        role_names = set(
+            await user_repository.get_role_names(db, user_id)
+        )
+
         if "SUPERADMIN" in role_names:
-            get_users = await user_repository.get_all_with_roles(db)
+
+            get_users = await user_repository.get_all_with_roles(
+                db,
+                exclude_roles=None,
+                page=page,
+                limit=limit,
+                search=search,
+                activeStatus=activeStatus,
+            )
+
+            total = await user_repository.count_all(
+                db,
+                exclude_roles=None,
+                search=search,
+                activeStatus=activeStatus,
+            )
+
         else:
+
             get_users = await user_repository.get_all_with_roles(
                 db,
                 exclude_roles=["SUPERADMIN", "ADMIN"],
+                page=page,
+                limit=limit,
+                search=search,
+                activeStatus=activeStatus,
             )
 
-        if not get_users:
-            return []
+            total = await user_repository.count_all(
+                db,
+                exclude_roles=["SUPERADMIN", "ADMIN"],
+                search=search,
+                activeStatus=activeStatus,
+            )
 
-        else:
+        total_pages = ceil(total / limit) if total > 0 else 0
 
-            for user in get_users:
-                roles = [
-                    user_role.role.name
-                    for user_role in user.user_roles
-                    if user_role.role
-                ]
+        items = []
 
-                if not roles:
-                    raise RoleNotFoundError()
+        for user in get_users:
 
-                result.append(
-                    UserRead(
-                        id=user.id,
-                        username=user.username,
-                        full_name=user.full_name,
-                        roles=roles,
-                        is_active=user.is_active,
-                    )
+            roles = [
+                UserRoleRead(
+                    id=user_role.role.id,
+                    name=user_role.role.name,
                 )
+                for user_role in user.user_roles
+                if user_role.role
+            ]
 
-            return result
+            if not roles:
+                raise RoleNotFoundError()
+
+            items.append(
+                UserRead(
+                    id=user.id,
+                    username=user.username,
+                    full_name=user.full_name,
+                    roles=roles,
+                    is_active=user.is_active,
+                )
+            )
+
+        return UserListResponse(
+            items=items,
+            page=page,
+            limit=limit,
+            total=total,
+            total_pages=total_pages,
+        )
 
     async def get_detail(self, db: AsyncSession, user_id : UUID) -> UserDetailRead:
         user = await user_repository.get_by_id(db, user_id)
@@ -161,7 +226,9 @@ class UserService:
         if not role:
             raise RoleNotFoundError()
 
-        current_roles = set(await user_repository.get_role_names(db,current_user.id))
+        current_roles = set(
+            await user_repository.get_role_names(db, current_user.id)
+        )
 
         if "SUPERADMIN" in current_roles:
             if role.name == "SUPERADMIN":
@@ -174,42 +241,31 @@ class UserService:
         else:
             raise PermissionDeniedError()
 
-        set_user = UserCreate(
-            username = payload.username,
-            email = payload.email,
-            full_name = payload.full_name,
-            password = payload.password,
-            role_id = role.id,
-            phone_number = payload.phone_number,
-            address = payload.address,
-            company_name = payload.company_name,
-        )
-
         user = User(
-            username = set_user.username,
-            email = set_user.email,
-            full_name = set_user.full_name,
-            password_hash = hash_password(set_user.password),
-            is_active = True
+            username=payload.username,
+            email=payload.email,
+            full_name=payload.full_name,
+            password_hash=hash_password(payload.password),
+            is_active=True
         )
 
         db.add(user)
         await db.flush()
 
         user_role = UserRole(
-            user_id = user.id,
-            role_id = set_user.role_id,
-            assigned_by = current_user.id
+            user_id=user.id,
+            role_id=role.id,
+            assigned_by=current_user.id
         )
 
         db.add(user_role)
 
         if role.name == "CUSTOMER":
             user_customer = UserCustomer(
-            user_id = user.id,
-            phone_number = set_user.phone_number,
-            address = set_user.address,
-            company_name = set_user.company_name
+                user_id=user.id,
+                phone_number=payload.phone_number,
+                address=payload.address,
+                company_name=payload.company_name
             )
 
             db.add(user_customer)
@@ -220,21 +276,18 @@ class UserService:
             actor_id=current_user.id,
             user_id=user.id,
             username=user.username,
-            role_name=role.name,
+            role_name=role.name
         )
 
         await db.commit()
 
-        role_name = []
-        role_name.append(role.name)
-
         result = UserDetailRead(
-            id = user.id,
-            username = user.username,
-            email = user.email,
-            full_name = user.full_name,
-            roles = role_name,
-            is_active = user.is_active
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            roles=[role.name],
+            is_active=user.is_active
         )
 
         return result
@@ -243,64 +296,50 @@ class UserService:
 
         existing_user = await user_repository.get_by_id(db, user_id)
 
-        updated_fields = []
-
         if not existing_user:
             raise UserNotFoundError()
 
-        if payload.email is not None:
-            email_exist = await user_repository.get_by_email_excluding_id(db, payload.email, user_id)
-
-            if email_exist:
-                raise EmailAlreadyUsedError()
-
-            existing_user.email = payload.email
-            updated_fields.append("email")
-
-        if payload.username is not None:
-            username_exist = await user_repository.get_by_username_excluding_id(db, payload.username, user_id)
-
-            if username_exist:
-                raise UsernameAlreadyUsedError()
-
-            existing_user.username = payload.username
-            updated_fields.append("username")
+        updated_fields = []
 
         if payload.full_name is not None:
             existing_user.full_name = payload.full_name
             updated_fields.append("full_name")
 
-        if payload.password is not None:
-            existing_user.password_hash = hash_password(
-                payload.password
-            )
-            updated_fields.append("password")
+        customer_fields = {
+            "phone_number": payload.phone_number,
+            "address": payload.address,
+            "company_name": payload.company_name,
+        }
 
-        if payload.phone_number is not None:
-            existing_user.customer_profile.phone_number = payload.phone_number
-            updated_fields.append("phone_number")
-
-        if payload.address is not None:
-            existing_user.customer_profile.address = payload.address
-
-        if payload.company_name is not None:
-            existing_user.customer_profile.company_name = payload.company_name
-
-        user_audit = UserAudit(db)
-
-        await user_audit.update(
-            actor_id=current_user.id,
-            user_id=existing_user.id,
-            username=existing_user.username,
-            updated_fields=updated_fields,
+        has_customer_data = any(
+            value is not None for value in customer_fields.values()
         )
+
+        if has_customer_data:
+            if existing_user.customer_profile is None:
+                raise PermissionDeniedError()
+
+            for field, value in customer_fields.items():
+                if value is not None:
+                    setattr(existing_user.customer_profile, field, value)
+                    updated_fields.append(field)
+
+        if updated_fields:
+            user_audit = UserAudit(db)
+
+            await user_audit.update(
+                actor_id=current_user.id,
+                user_id=existing_user.id,
+                username=existing_user.username,
+                updated_fields=updated_fields,
+            )
 
         await db.commit()
         await db.refresh(existing_user)
 
         roles = await user_repository.get_role_names(db, existing_user.id)
 
-        return UserDetailRead(
+        result = UserDetailRead(
             id=existing_user.id,
             username=existing_user.username,
             email=existing_user.email,
@@ -308,6 +347,8 @@ class UserService:
             roles=roles,
             is_active=existing_user.is_active
         )
+
+        return result
 
     async def update_userrole(self, db: AsyncSession, payload: UserRoleUpdate, current_user: User, user_id: UUID) -> UserDetailRead:
 
@@ -321,38 +362,97 @@ class UserService:
         if not role:
             raise RoleNotFoundError()
 
-        current_roles = set(await user_repository.get_role_names(db, current_user.id))
+        # Get actor roles
+        current_roles = set(
+            await user_repository.get_role_names(db, current_user.id)
+        )
 
-        if "SUPERADMIN" in current_roles:
-            if role.name == "SUPERADMIN":
-                raise PermissionDeniedError()
+        # Get target roles
+        existing_roles = set(
+            await user_repository.get_role_names(db, existing_user.id)
+        )
 
-        elif "ADMIN" in current_roles:
-            if role.name in {"ADMIN", "SUPERADMIN"}:
-                raise PermissionDeniedError()
+        # Check duplicate assignment
+        user_role = await user_repository.get_user_role_by_role_id(
+            db,
+            existing_user.id,
+            role.id
+        )
 
-        else:
-            raise PermissionDeniedError()
-
-        user_role = await user_repository.get_user_role(db, existing_user.id)
-
-        if not user_role:
-            raise RoleNotFoundError()
-
-        if user_role.role_id == role.id:
+        if user_role:
             raise RoleAlreadyAssignedError()
 
-        before = {
-            "role_id": str(user_role.role_id),
-        }
+        # Store primitive values before rollback
+        actor_user_id = current_user.id
+        target_user_id = existing_user.id
+        requested_role_name = role.name
 
-        user_role.role_id = role.id
-        user_role.assigned_by = current_user.id
+        actor_roles_snapshot = list(current_roles)
+        target_roles_snapshot = list(existing_roles)
 
-        after = {
-            "role_id": str(role.id),
-        }
+        try:
+            # Validate actor permission
+            if "SUPERADMIN" in current_roles:
+                if role.name == "CUSTOMER":
+                    raise PermissionDeniedError()
 
+            elif "ADMIN" in current_roles:
+                if role.name in {"ADMIN", "SUPERADMIN", "CUSTOMER"}:
+                    raise PermissionDeniedError()
+
+            else:
+                raise PermissionDeniedError()
+
+            # SUPERADMIN cannot receive additional roles
+            if "SUPERADMIN" in existing_roles:
+                raise PermissionDeniedError()
+
+            # Reason is mandatory when SUPERADMIN assigns
+            # an operational role to an ADMIN
+            if (
+                "ADMIN" in existing_roles
+                and "SUPERADMIN" in current_roles
+                and not (payload.reason and payload.reason.strip())
+            ):
+                raise PermissionDeniedError()
+
+            # Validate role combination
+            self.validate_role_assignment(
+                existing_roles=existing_roles,
+                new_role=role.name
+            )
+
+        except PermissionDeniedError:
+            # Rollback main transaction
+            await db.rollback()
+
+            # Record FRAUD using separate session
+            rbac_audit = RBACAudit(
+                db=db,
+                actor_id=actor_user_id,
+                target_id=target_user_id,
+                target_type="USER",
+            )
+
+            await rbac_audit.reject_role_assignment(
+                role_name=requested_role_name,
+                reason="ROLE_ASSIGNMENT_POLICY_VIOLATION",
+                actor_roles=actor_roles_snapshot,
+                target_roles=target_roles_snapshot,
+            )
+
+            raise
+
+        # Add new role assignment
+        new_user_role = UserRole(
+            user_id=existing_user.id,
+            role_id=role.id,
+            assigned_by=current_user.id
+        )
+
+        db.add(new_user_role)
+
+        # Audit successful assignment
         rbac_audit = RBACAudit(
             db=db,
             actor_id=current_user.id,
@@ -362,14 +462,21 @@ class UserService:
 
         await rbac_audit.assign_role(
             role_name=role.name,
-            before=before,
-            after=after,
+            before={},
+            after={
+                "role_id": str(role.id),
+                "role_name": role.name,
+            },
+            reason=payload.reason,
         )
 
         await db.commit()
         await db.refresh(existing_user)
 
-        roles = await user_repository.get_role_names(db, existing_user.id)
+        roles = await user_repository.get_role_names(
+            db,
+            existing_user.id
+        )
 
         return UserDetailRead(
             id=existing_user.id,
@@ -379,6 +486,119 @@ class UserService:
             roles=roles,
             is_active=existing_user.is_active
         )
+
+
+    async def remove_userrole(self, db: AsyncSession, current_user: User, user_id: UUID, role_id: UUID):
+        # Default snapshot agar tetap tersedia jika validasi awal gagal
+        actor_roles_snapshot = []
+        target_roles_snapshot = []
+        requested_role_name = "UNKNOWN"
+
+        try:
+            # 1. Get target user
+            existing_user = await user_repository.get_by_id(db, user_id)
+
+            if not existing_user:
+                raise UserNotFoundError()
+
+            actor_user_id = current_user.id
+            existing_user_id = existing_user.id
+
+            # 2. Get role assignment
+            user_role = await user_repository.get_user_role_by_role_id(
+                db,
+                user_id,
+                role_id
+            )
+
+            if not user_role:
+                raise RoleNotFoundError()
+
+            # 3. Get actor roles
+            actor_roles_snapshot = await user_repository.get_role_names(
+                db,
+                current_user.id
+            )
+
+            # 4. Get target roles
+            user_roles = await user_repository.get_user_roles_with_details(
+                db,
+                user_id
+            )
+
+            target_roles_snapshot = [
+                item.role.name for item in user_roles
+            ]
+
+            if not target_roles_snapshot:
+                raise PermissionDeniedError()
+
+            # 5. Get requested role
+            role = await role_repository.get_by_id(db, role_id)
+
+            if not role:
+                raise RoleNotFoundError()
+
+            requested_role_name = role.name
+
+            # 6. Business rules validation
+
+            # Target SUPERADMIN cannot have roles removed
+            if "SUPERADMIN" in target_roles_snapshot:
+                raise PermissionDeniedError()
+
+            # Cannot remove the last remaining role
+            if len(target_roles_snapshot) <= 1:
+                raise PermissionDeniedError()
+
+            # Protect the first assigned role
+            first_role_name = target_roles_snapshot[0]
+
+            if (
+                first_role_name in {"ADMIN", "SUPERADMIN", "CUSTOMER"}
+                and requested_role_name == first_role_name
+            ):
+                raise PermissionDeniedError()
+
+            # Actor authorization
+            if "SUPERADMIN" in actor_roles_snapshot:
+                pass
+
+            elif "ADMIN" in actor_roles_snapshot:
+                if requested_role_name in {"ADMIN", "SUPERADMIN"}:
+                    raise PermissionDeniedError()
+
+            else:
+                raise PermissionDeniedError()
+
+            # 7. Delete role assignment
+            await user_repository.delete_user_role(db, user_role)
+
+            await db.commit()
+
+            return {
+                "message": "User role successfully removed"
+            }
+
+        except PermissionDeniedError as exc:
+            await db.rollback()
+
+            rbac_audit = RBACAudit(
+                db=db,
+                actor_id=actor_user_id,
+                target_id=existing_user_id,
+                target_type="USER",
+            )
+
+            await rbac_audit.reject_role_removal(
+                role_name=requested_role_name,
+                reason=str(exc),
+                actor_roles=actor_roles_snapshot,
+                target_roles=target_roles_snapshot,
+            )
+
+            raise
+
 
     async def remove(self, db: AsyncSession, user_id: UUID, current_user: User) -> User:
 

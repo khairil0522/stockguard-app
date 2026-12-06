@@ -1,3 +1,5 @@
+import random
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,12 +17,42 @@ from app.models.user_roles import UserRole
 from app.models.users import User
 from app.schemas.auth import RegisterRequest, RegisterResponse
 
+invalid_list = [
+    "Invalid username or password",
+    "Maybe your password but maybe your username not good",
+    "I think your password but username also annoying",
+    "Your credentials are not feeling right today",
+    "We know something is wrong, but we don't know what",
+    "Username looks suspicious, password looks suspicious too",
+    "Have you tried remembering your password?",
+    "One of them is wrong. Maybe both. Who knows?",
+    "Your login attempt has confused our system",
+    "The password is incorrect, unless the username is",
+    "We expected something different from you",
+    "Something doesn't match, and we're not telling you what",
+    "Your username and password are having an argument",
+    "Authentication failed. Please reconsider your choices",
+    "We checked your credentials. We regret to inform you nothing",
+    "It could be you, it could be us. Probably you",
+    "Your credentials have failed the vibe check",
+    "We cannot confirm or deny your login credentials",
+    "Nice try. Unfortunately, we need something else",
+    "Wrong password. Or username. Don't make us guess.",
+    "Your account remembers you differently.",
+    "Authentication failed for reasons we cannot emotionally explain.",
+    "Everything seems fine, except the part where it doesn't work.",
+    "Please try again. We believe in you. Barely.",
+    "Almost there, honey. You can get it",
+    "Seriously ? How dare you forgot your password or username ? Nah..."
+];
 
 class AuthService:
     async def login(self, db: AsyncSession, username: str, password: str):
         statement = select(User).where(User.username == username)
         user = await db.scalar(statement)
 
+        message = random.choice(invalid_list)
+        
         if not user:
             auth_audit = AuthAudit(db)
 
@@ -29,7 +61,7 @@ class AuthService:
             )
 
             await db.commit()
-            raise InvalidUsernamePasswordError()
+            raise InvalidUsernamePasswordError(message)
 
         if not verify_password(password, user.password_hash):
             auth_audit = AuthAudit(db)
@@ -40,7 +72,7 @@ class AuthService:
             )
 
             await db.commit()
-            raise InvalidUsernamePasswordError()
+            raise InvalidUsernamePasswordError(message)
 
         access_token = create_access_token(str(user.id))
 

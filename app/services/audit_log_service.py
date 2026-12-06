@@ -1,13 +1,14 @@
+from math import ceil
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors.auth import LogNotFoundError, PermissionDeniedError
 from app.models.audit_logs import AuditLog
 from app.models.users import User
+from app.repositories.audit_log_repository import audit_log_repository
 from app.repositories.user_repository import user_repository
-from app.schemas.audit import AuditLogDetailResponse, AuditLogRead, AuditLogResponse
+from app.schemas.audit import AuditLogDetailResponse, AuditLogResponse
 
 
 class AuditLogService:
@@ -43,42 +44,49 @@ class AuditLogService:
 
         return audit_log
 
-    async def show(db : AsyncSession):
-        result = await db.execute(
-            select(AuditLog)
-        )
-
-        logs = result.scalars().all()
-
-        if not logs:
-            return AuditLogResponse(
-                logs=[],
-                message="No log"
+    @staticmethod
+    async def show(db: AsyncSession, page:int, limit:int, search: str | None = None, event_type: str | None = None):
+        logs, total = await audit_log_repository.get_paginated(
+                db=db,
+                page=page,
+                limit=limit,
+                search=search,
+                event_type=event_type,
             )
 
+        total_pages = ceil(total / limit) if total > 0 else 0
+
         return AuditLogResponse(
-            logs=[
-                AuditLogRead.model_validate(log)
-                for log in logs
-            ],
-            message="Log Appeared"
+            logs=logs,
+            page=page,
+            limit=limit,
+            total=total,
+            total_pages=total_pages,
+            message="Audit logs retrieved successfully",
         )
 
+    @staticmethod
     async def detail(db: AsyncSession, log_id: UUID, current_user: User):
-        current_roles = set(
-                await user_repository.get_role_names(db, current_user.id)
-        )
+        current_roles = set(await user_repository.get_role_names(db, current_user.id))
 
         if "SUPERADMIN" not in current_roles:
             raise PermissionDeniedError()
 
-        result = await db.execute(
-            select(AuditLog).where(AuditLog.id == log_id)
-        )
+        audit_log = await audit_log_repository.get_by_id(db, log_id)
 
-        log = result.scalar_one_or_none()
-
-        if not log:
+        if audit_log is None:
             raise LogNotFoundError()
 
-        return AuditLogDetailResponse.model_validate(log)
+        return AuditLogDetailResponse(
+            id=audit_log.id,
+            actor_type=audit_log.actor_type,
+            user_id=audit_log.user_id,
+            event_type=audit_log.event_type,
+            action=audit_log.action,
+            entity_type=audit_log.entity_type,
+            entity_id=audit_log.entity_id,
+            description=audit_log.description,
+            severity=audit_log.severity,
+            event_metadata=audit_log.event_metadata,
+            created_at=audit_log.created_at,
+        )

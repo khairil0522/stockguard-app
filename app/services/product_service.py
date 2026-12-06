@@ -1,4 +1,5 @@
 import json
+from math import ceil
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -19,6 +20,7 @@ from app.repositories.inventory_repository import inventory_repository
 from app.repositories.product_repository import product_repository
 from app.schemas.product import (
     ProductCreate,
+    ProductListResponse,
     ProductLOVResponse,
     ProductRead,
     ProductUpdate,
@@ -135,32 +137,72 @@ class ProductService:
         return result
 
 
-    async def get_all(self, db: AsyncSession, page: int = 1, limit: int = 10):
-        offset = (page - 1) * limit
-
-        cache_key = f"products:page={page}:size={limit}"
+    async def get_all(
+        self,
+        db: AsyncSession,
+        page: int = 1,
+        limit: int = 10,
+        search: str | None = None,
+        activeStatus: str | None = None,
+    ):
+        cache_key = (
+            f"products:page={page}:size={limit}"
+            f":search={search or ''}:status={activeStatus or ''}"
+        )
 
         cached_products = await redis_client.get(cache_key)
-        
+
         if cached_products is not None:
             print(">>> CACHE HIT")
-            return json.loads(cached_products)
+            return ProductListResponse.model_validate(
+                json.loads(cached_products)
+            )
 
         print(">>> CACHE MISS")
 
-        products = await product_repository.get_all(db, offset, limit)
+        products = await product_repository.get_all(
+            db,
+            page,
+            limit,
+            search,
+            activeStatus,
+        )
 
-        products_data = [
-            ProductRead.model_validate(product).model_dump(mode="json")
+        total = await product_repository.count_all(
+            db,
+            search=search,
+            activeStatus=activeStatus,
+        )
+
+        total_pages = ceil(total / limit) if total > 0 else 0
+
+        items = [
+            ProductRead.model_validate(product)
             for product in products
         ]
 
-        await redis_client.set(cache_key,json.dumps(products_data), ex=300)
-        await redis_client.sadd("products:keys",cache_key)
+        response = ProductListResponse(
+            items=items,
+            page=page,
+            limit=limit,
+            total=total,
+            total_pages=total_pages,
+        )
+
+        await redis_client.set(
+            cache_key,
+            response.model_dump_json(),
+            ex=300,
+        )
+
+        await redis_client.sadd(
+            "products:keys",
+            cache_key,
+        )
 
         print(">>> CACHE SET")
 
-        return products
+        return response
 
 
     async def get_detail(self, db: AsyncSession, product_id : UUID):

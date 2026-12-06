@@ -20,6 +20,7 @@ class ProductRead(BaseModel):
     name: str
     description: str | None
     unit_price : int
+    min_stock : int
     is_active: bool
 
 class ProductDetailRead(ProductRead):
@@ -42,6 +43,13 @@ class ProductResponse(BaseModel):
     sku: str
     name: str
     is_active: bool
+
+class ProductListResponse(BaseModel):
+    items: list[ProductRead]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
 
 class ProductLOVResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

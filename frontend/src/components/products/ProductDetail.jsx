@@ -1,4 +1,5 @@
-import { formatCurrency } from "../../utils/formatters";
+import { formatCurrency, formatPrice } from "../../utils/formatters";
+import noImage from "../../assets/no-image.png"
 
 const DetailField = ({ label, value }) => {
     return (
@@ -28,7 +29,7 @@ export default function ProductDetail({ product, onClose }) {
                     <div className="flex h-40 w-40 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#292929] bg-[#111113]">
                         {product.image_url ? (
                             <img
-                                src={product.image_url}
+                                src={product.image_url ?? noImage}
                                 alt={product.name}
                                 className="h-full w-full object-contain p-3"
                             />
@@ -161,6 +162,11 @@ export default function ProductDetail({ product, onClose }) {
                         <DetailField
                             label="Unit Price"
                             value={formatCurrency(product.unit_price)}
+                        />
+
+                        <DetailField
+                            label="Minimum Stock Required"
+                            value={formatPrice(product.min_stock)}
                         />
 
                         <DetailField

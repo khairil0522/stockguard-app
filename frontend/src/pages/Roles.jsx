@@ -1,113 +1,152 @@
-import { useMemo, useState } from "react";
+
+import { useEffect, useState } from "react";
 import { Plus, Search, SlidersHorizontal } from "lucide-react";
 
 import Modal from "../components/common/Modal";
 import DialogBox from "../components/common/DialogBox";
 import Pagination from "../components/common/Pagination";
 
-import ActionButton from "../components/common/ActionButton";
 import RoleTable from "../components/roles/RoleTable";
 import RoleForm from "../components/roles/RoleForm";
 
-const initialRoles = [
-    {
-        id: "8f881f9d-b000-40e1-ac3f-96c63983fc41",
-        name: "SUPERADMIN",
-        description: "System Control",
-        is_active: true,
-        is_system: true,
-    },
-    {
-        id: "4b5c7e21-2a11-4f0d-91a3-6e8b7c2d1456",
-        name: "ADMIN",
-        description: "System Administration",
-        is_active: true,
-        is_system: true,
-    },
-    {
-        id: "6c2d9a84-73f1-4e5b-b8a2-1d6f9c3e7254",
-        name: "CUSTOMER",
-        description: "Customer Access",
-        is_active: true,
-        is_system: true,
-    },
-    {
-        id: "a12f6c9e-54d3-4b87-91e2-7c5a8d0f3261",
-        name: "OPERATOR",
-        description: "Operational user",
-        is_active: true,
-        is_system: false,
-    },
-    {
-        id: "b73e2d91-8f64-4a5c-a1d7-9e6b3c2f8150",
-        name: "INVENTORY_MANAGER",
-        description: "Inventory management access",
-        is_active: true,
-        is_system: false,
-    },
-];
+import {
+    fetchRoles,
+    fetchRoleDetail,
+    createRole,
+    updateRole,
+    deleteRole,
+} from "../services/roleService";
 
 export default function Roles() {
-    const [roles, setRoles] = useState(initialRoles);
+    const [roles, setRoles] = useState([]);
 
     const [search, setSearch] = useState("");
     const [typeFilter, setTypeFilter] = useState("all");
-
     const [isFilterOpen, setIsFilterOpen] = useState(false);
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;
+    const [totalPages, setTotalPages] = useState(0);
+
+    const [loading, setLoading] = useState(false);
+    const [reload, setReload] = useState(0);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState("create");
     const [selectedRole, setSelectedRole] = useState(null);
 
-    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const [roleToDelete, setRoleToDelete] = useState(null);
+    const [dialog, setDialog] = useState({
+        isOpen: false,
+        title: "",
+        message: "",
+        type: "info",
+        onConfirm: null,
+    });
 
-    const filteredRoles = useMemo(() => {
-        const keyword = search.toLowerCase().trim();
+    // Load Roles
+    useEffect(() => {
+        const loadRoles = async () => {
+            try {
+                setLoading(true);
 
-        return roles.filter((role) => {
-            const matchesSearch =
-                !keyword ||
-                role.name.toLowerCase().includes(keyword) ||
-                role.description?.toLowerCase().includes(keyword);
+                const response = await fetchRoles(
+                    currentPage,
+                    itemsPerPage,
+                    search,
+                    typeFilter
+                );
 
-            const matchesType =
-                typeFilter === "all" ||
-                (typeFilter === "system" && role.is_system) ||
-                (typeFilter === "custom" && !role.is_system);
+                setRoles(response.items);
+                setTotalPages(response.total_pages);
+            } catch (error) {
+                console.error("Failed to fetch roles:", error);
 
-            return matchesSearch && matchesType;
+                setDialog({
+                    isOpen: true,
+                    title: "Failed to Load Roles",
+                    message:
+                        error.response?.data?.detail ||
+                        "Failed to retrieve role data.",
+                    type: "error",
+                    onConfirm: () => closeDialog(),
+                });
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadRoles();
+    }, [currentPage, search, typeFilter, reload]);
+
+    // Dialog
+    const closeDialog = () => {
+        setDialog({
+            isOpen: false,
+            title: "",
+            message: "",
+            type: "info",
+            onConfirm: null,
         });
-    }, [roles, search, typeFilter]);
+    };
 
-    const totalPages = Math.max(
-        1,
-        Math.ceil(filteredRoles.length / itemsPerPage)
-    );
+    const showSuccess = (title, message) => {
+        setDialog({
+            isOpen: true,
+            title,
+            message,
+            type: "success",
+            onConfirm: closeDialog,
+        });
+    };
 
-    const paginatedRoles = filteredRoles.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
+    const showError = (title, message) => {
+        setDialog({
+            isOpen: true,
+            title,
+            message,
+            type: "error",
+            onConfirm: closeDialog,
+        });
+    };
 
+    // Search & Filter
+    const handleSearchChange = (event) => {
+        setSearch(event.target.value);
+        setCurrentPage(1);
+    };
+
+    const handleFilterChange = (value) => {
+        setTypeFilter(value);
+        setCurrentPage(1);
+        setIsFilterOpen(false);
+    };
+
+    // Modal
     const openCreateModal = () => {
         setSelectedRole(null);
         setModalMode("create");
         setIsModalOpen(true);
     };
 
-    const openViewModal = (role) => {
-        setSelectedRole(role);
-        setModalMode("view");
-        setIsModalOpen(true);
+    const openViewModal = async (role) => {
+        try {
+            const detail = await fetchRoleDetail(role.id);
+
+            setSelectedRole(detail);
+            setModalMode("view");
+            setIsModalOpen(true);
+        } catch (error) {
+            console.error("Failed to fetch role detail:", error);
+
+            showError(
+                "Failed to Load Role",
+                error.response?.data?.detail ||
+                "Failed to retrieve role details."
+            );
+        }
     };
 
     const openEditModal = (role) => {
-        // Frontend protection:
-        // system role tidak boleh masuk ke mode edit.
         if (role.is_system) return;
 
         setSelectedRole(role);
@@ -120,85 +159,132 @@ export default function Roles() {
         setSelectedRole(null);
     };
 
-    const handleSubmit = (payload) => {
-        if (modalMode === "create") {
-            const newRole = {
-                id: crypto.randomUUID(),
-                name: payload.name,
-                description: payload.description,
-                is_active: true,
+    // Create & Update
+    const handleSubmit = async (payload) => {
+        try {
+            if (modalMode === "create") {
+                await createRole(payload);
 
-                // Frontend tidak menerima input is_system.
-                // Role baru dari UI selalu dianggap custom.
-                is_system: false,
-            };
+                closeModal();
+                setCurrentPage(1);
+                setReload((prev) => prev + 1);
 
-            setRoles((prev) => [...prev, newRole]);
-        }
-
-        if (modalMode === "edit" && selectedRole) {
-            // Extra frontend protection.
-            if (selectedRole.is_system) {
-                return;
+                showSuccess(
+                    "Role Created",
+                    "Role berhasil dibuat."
+                );
             }
 
-            setRoles((prev) =>
-                prev.map((role) =>
-                    role.id === selectedRole.id
-                        ? {
-                            ...role,
-                            name: payload.name,
-                            description: payload.description,
-                        }
-                        : role
-                )
+            if (modalMode === "edit" && selectedRole) {
+                if (selectedRole.is_system) return;
+
+                await updateRole(selectedRole.id, payload);
+
+                closeModal();
+                setReload((prev) => prev + 1);
+
+                showSuccess(
+                    "Role Updated",
+                    "Role berhasil diperbarui."
+                );
+            }
+        } catch (error) {
+            console.error("Failed to save role:", error);
+
+            showError(
+                modalMode === "create"
+                    ? "Create Role Failed"
+                    : "Update Role Failed",
+                error.response?.data?.detail ||
+                "Failed to save role."
             );
         }
-
-        closeModal();
     };
 
+    // Delete
     const openDeleteDialog = (role) => {
-        // System role tidak boleh dihapus.
         if (role.is_system) return;
 
-        setRoleToDelete(role);
-        setIsDeleteOpen(true);
+        setDialog({
+            isOpen: true,
+            title: "Delete Role",
+            message: `Are you sure you want to permanently delete "${role.name}"?`,
+            type: "confirm",
+            onConfirm: async () => {
+                try {
+                    await deleteRole(role.id);
+
+                    setReload((prev) => prev + 1);
+
+                    setDialog({
+                        isOpen: true,
+                        title: "Role Deleted",
+                        message: "Role berhasil dihapus.",
+                        type: "success",
+                        onConfirm: () => {
+                            setDialog((prev) => ({
+                                ...prev,
+                                isOpen: false,
+                            }));
+                        },
+                    });
+                } catch (error) {
+                    setDialog({
+                        isOpen: true,
+                        title: "Delete Role Failed",
+                        message:
+                            error.response?.data?.detail ||
+                            "Role could not be deleted.",
+                        type: "error",
+                        onConfirm: () => {
+                            setDialog((prev) => ({
+                                ...prev,
+                                isOpen: false,
+                            }));
+                        },
+                    });
+                }
+            },
+            onCancel: () => {
+                setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                }));
+            },
+        });
     };
 
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (!roleToDelete || roleToDelete.is_system) return;
 
-        setRoles((prev) =>
-            prev.filter((role) => role.id !== roleToDelete.id)
-        );
+        try {
+            await deleteRole(roleToDelete.id);
 
-        setRoleToDelete(null);
-        setIsDeleteOpen(false);
+            setRoleToDelete(null);
+            closeDialog();
 
-        const newTotalPages = Math.max(
-            1,
-            Math.ceil((filteredRoles.length - 1) / itemsPerPage)
-        );
+            setReload((prev) => prev + 1);
 
-        if (currentPage > newTotalPages) {
-            setCurrentPage(newTotalPages);
+            showSuccess(
+                "Role Deleted",
+                "Role berhasil dihapus."
+            );
+        } catch (error) {
+            console.error("Failed to delete role:", error);
+
+            setRoleToDelete(null);
+
+            showError(
+                "Delete Role Failed",
+                error.response?.data?.detail ||
+                "Role could not be deleted."
+            );
         }
-    };
-
-    const handleSearchChange = (event) => {
-        setSearch(event.target.value);
-        setCurrentPage(1);
-    };
-
-    const handleFilterChange = (value) => {
-        setTypeFilter(value);
-        setCurrentPage(1);
-        setIsFilterOpen(false);
     };
 
     return (
         <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+
             {/* Header */}
             <div>
                 <h1 className="text-xl font-semibold text-white">
@@ -212,7 +298,9 @@ export default function Roles() {
 
             {/* Toolbar */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
                 <div className="flex flex-1 flex-col gap-3 sm:flex-row">
+
                     {/* Search */}
                     <div className="relative w-full sm:max-w-sm">
                         <Search
@@ -247,6 +335,7 @@ export default function Roles() {
 
                         {isFilterOpen && (
                             <div className="absolute left-0 z-30 mt-2 w-48 overflow-hidden rounded-xl border border-[#292929] bg-[#111113] shadow-xl">
+
                                 <div className="border-b border-[#292929] px-4 py-3">
                                     <p className="text-xs font-medium text-slate-300">
                                         Filter by Type
@@ -296,24 +385,33 @@ export default function Roles() {
 
             {/* Table */}
             <div className="overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
-                <RoleTable
-                    roles={paginatedRoles}
-                    onView={openViewModal}
-                    onEdit={openEditModal}
-                    onDelete={openDeleteDialog}
-                />
+
+                {loading ? (
+                    <div className="p-10 text-center text-sm text-slate-500">
+                        Loading roles...
+                    </div>
+                ) : roles.length === 0 ? (
+                    <div className="p-10 text-center text-sm text-slate-500">
+                        No roles found.
+                    </div>
+                ) : (
+                    <RoleTable
+                        roles={roles}
+                        onView={openViewModal}
+                        onEdit={openEditModal}
+                        onDelete={openDeleteDialog}
+                    />
+                )}
             </div>
 
             {/* Pagination */}
             {totalPages > 1 && (
                 <div className="overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
-
                     <Pagination
                         currentPage={currentPage}
                         totalPages={totalPages}
                         onPageChange={setCurrentPage}
                     />
-
                 </div>
             )}
 
@@ -418,19 +516,16 @@ export default function Roles() {
                 )}
             </Modal>
 
-            {/* Delete Confirmation */}
+            {/* Dialog */}
             <DialogBox
-                open={isDeleteOpen}
-                onClose={() => {
-                    setIsDeleteOpen(false);
-                    setRoleToDelete(null);
-                }}
-                title="Delete Role"
-                description={`Are you sure you want to delete "${roleToDelete?.name}"? This action cannot be undone.`}
-                confirmText="Delete"
-                cancelText="Cancel"
-                onConfirm={handleDelete}
+                isOpen={dialog.isOpen}
+                title={dialog.title}
+                message={dialog.message}
+                type={dialog.type}
+                onConfirm={dialog.onConfirm}
+                onCancel={dialog.onCancel}
             />
+
         </div>
     );
 }

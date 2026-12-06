@@ -75,7 +75,9 @@ export default function PermissionForm({
                         value={form.code}
                         onChange={handleChange}
                         placeholder="e.g. product.create"
-                        className={inputClass}
+                        className={`${inputClass} ${isEdit ? "cursor-not-allowed opacity-60" : ""
+                            }`}
+                        readOnly={isEdit}
                         required
                     />
 

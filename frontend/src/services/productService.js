@@ -1,8 +1,15 @@
 import apiClient from "./apiClients";
 
 // Fetch product data from backend
-export async function fetchProducts() {
-    const response = await apiClient.get("/products");
+export async function fetchProducts(page, limit, search, activeStatus) {
+    const response = await apiClient.get("/products", {
+        params: {
+            page,
+            limit,
+            ...(search ? { search } : {}),
+            ...(activeStatus !== "all" ? { activeStatus } : {}),
+        }
+    });
     return response.data;
 }
 

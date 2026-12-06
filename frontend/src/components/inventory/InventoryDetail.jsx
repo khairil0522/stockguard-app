@@ -1,3 +1,5 @@
+import { formatMovementDate } from "../../utils/formatters";
+
 const DetailField = ({ label, value }) => {
     return (
         <div>
@@ -13,7 +15,7 @@ const DetailField = ({ label, value }) => {
 };
 
 const MovementItem = ({ movement }) => {
-    const isIncrease = movement.type === "increase";
+    const isIncrease = movement.movement_type === "INCREASE";
 
     return (
         <div className="flex items-center gap-4 border-b border-[#292929] py-3 last:border-b-0">
@@ -53,7 +55,7 @@ const MovementItem = ({ movement }) => {
             </div>
 
             <p className="shrink-0 text-[11px] text-slate-600">
-                {movement.date || "-"}
+                {movement.created_at || "-"}
             </p>
         </div>
     );
@@ -62,7 +64,6 @@ const MovementItem = ({ movement }) => {
 export default function InventoryDetail({ inventory, onClose }) {
     if (!inventory) return null;
 
-    const product = inventory.product || {};
     const availableQty = inventory.available_qty ?? 0;
     const isAvailable = availableQty > 0;
 
@@ -75,10 +76,10 @@ export default function InventoryDetail({ inventory, onClose }) {
 
                     {/* Product Image */}
                     <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#292929] bg-[#111113]">
-                        {product.image_url ? (
+                        {inventory.image_url ? (
                             <img
-                                src={product.image_url}
-                                alt={product.name}
+                                src={inventory.image_url}
+                                alt={inventory.product_name}
                                 className="h-full w-full object-contain p-3"
                             />
                         ) : (
@@ -101,11 +102,11 @@ export default function InventoryDetail({ inventory, onClose }) {
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                                 <h3 className="text-xl font-semibold text-white">
-                                    {product.name || "-"}
+                                    {inventory.product_name || "-"}
                                 </h3>
 
                                 <p className="mt-1 text-sm text-slate-500">
-                                    {product.sku || "-"}
+                                    {inventory.sku || "-"}
                                 </p>
                             </div>
 
@@ -193,22 +194,22 @@ export default function InventoryDetail({ inventory, onClose }) {
 
                         <DetailField
                             label="Product"
-                            value={product.name}
+                            value={inventory.product_name}
                         />
 
                         <DetailField
                             label="SKU"
-                            value={product.sku}
+                            value={inventory.sku}
                         />
 
                         <DetailField
                             label="Inventory ID"
-                            value={inventory.id}
+                            value={inventory.product_id}
                         />
 
                         <DetailField
                             label="Last Updated"
-                            value={inventory.updated_at}
+                            value={formatMovementDate(inventory.updated_at)}
                         />
 
                     </div>
@@ -221,10 +222,10 @@ export default function InventoryDetail({ inventory, onClose }) {
                     </p>
 
                     <div className="rounded-xl border border-[#292929] bg-[#111113] px-4">
-                        {inventory.recent_movements?.length > 0 ? (
-                            inventory.recent_movements.map((movement) => (
+                        {inventory.recent_stock_movements?.length > 0 ? (
+                            inventory.recent_stock_movements.map((movement) => (
                                 <MovementItem
-                                    key={movement.id}
+                                    key={`${formatMovementDate(movement.created_at)}-${movement.movement_type}-${movement.quantity}`}
                                     movement={movement}
                                 />
                             ))

@@ -19,6 +19,7 @@ from app.models.users import User
 from app.schemas.product import (
     ProductCreate,
     ProductDetailRead,
+    ProductListResponse,
     ProductLOVResponse,
     ProductRead,
     ProductResponse,
@@ -58,15 +59,17 @@ async def create_product(
 
 @router.get(
     "",
-    response_model=list[ProductRead],
+    response_model=ProductListResponse,
     status_code=status.HTTP_200_OK,
 )
 async def get_products(
     db: Annotated[AsyncSession, Depends(get_db)], 
     page: int = Query(1, ge=1),
-    limit: int = Query(1, ge=1, le=100)
+    limit: int = Query(1, ge=1, le=100),
+    search: str | None = None,
+    activeStatus: str | None = None
 ):
-    return await product_service.get_all(db, page, limit)
+    return await product_service.get_all(db, page=page, limit=limit, search=search, activeStatus=activeStatus)
 
 @router.get(
         "/lov", 

@@ -131,9 +131,10 @@ class DashboardRepository:
             )
             .where(
                 Product.is_active.is_(True),
-                Inventory.on_hand <= Product.min_stock,
+                Inventory.on_hand < Product.min_stock,
             )
             .order_by(Inventory.on_hand.asc())
+            .limit(5)
         )
 
         return [

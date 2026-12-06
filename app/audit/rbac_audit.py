@@ -1,4 +1,6 @@
+from app.db.session import AsyncSessionLocal
 from app.services.audit_log_service import AuditLogService
+
 
 class RBACAudit:
 
@@ -8,7 +10,7 @@ class RBACAudit:
         self.target_id = target_id
         self.target_type = target_type
 
-    async def assign_role(self, role_name, before: dict | None = None, after: dict | None = None):
+    async def assign_role(self, role_name, before: dict | None = None, after: dict | None = None, reason: str | None = None):
         
         await AuditLogService.log(
             self.db,
@@ -23,6 +25,7 @@ class RBACAudit:
                 "role_name": role_name,
                 "before": before,
                 "after": after,
+                "reason": reason,
             },
             severity="INFO",
         )
@@ -81,3 +84,60 @@ class RBACAudit:
             },
             severity="INFO",
         )
+
+    async def reject_role_assignment(
+        self,
+        role_name: str,
+        reason: str,
+        actor_roles: list[str],
+        target_roles: list[str],
+    ):
+        async with AsyncSessionLocal() as audit_db:
+            await AuditLogService.log(
+                audit_db,
+                actor_type="USER",
+                user_id=self.actor_id,
+                event_type="FRAUD",
+                action="ROLE_ASSIGNMENT_REJECTED",
+                entity_type=self.target_type,
+                entity_id=self.target_id,
+                description=f"Rejected assignment of role {role_name}",
+                event_metadata={
+                    "requested_role": role_name,
+                    "actor_roles": actor_roles,
+                    "target_roles": target_roles,
+                    "rejection_reason": reason,
+                },
+                severity="HIGH",
+            )
+
+            await audit_db.commit()
+
+
+    async def reject_role_removal(
+        self,
+        role_name: str,
+        reason: str,
+        actor_roles: list[str],
+        target_roles: list[str],
+    ):
+        async with AsyncSessionLocal() as audit_db:
+            await AuditLogService.log(
+                audit_db,
+                actor_type="USER",
+                user_id=self.actor_id,
+                event_type="FRAUD",
+                action="ROLE_REMOVAL_REJECTED",
+                entity_type=self.target_type,
+                entity_id=self.target_id,
+                description=f"Rejected removal of role {role_name}",
+                event_metadata={
+                    "requested_role": role_name,
+                    "actor_roles": actor_roles,
+                    "target_roles": target_roles,
+                    "rejection_reason": reason,
+                },
+                severity="HIGH",
+            )
+
+            await audit_db.commit()

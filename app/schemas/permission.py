@@ -1,6 +1,8 @@
-from uuid import UUID
 from datetime import datetime
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict
+
 
 class PermissionCreate(BaseModel):
     code: str
@@ -19,3 +21,10 @@ class PermissionRead(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class PermissionListResponse(BaseModel):
+    items: list[PermissionRead]
+    page: int
+    limit: int
+    total: int
+    total_pages: int

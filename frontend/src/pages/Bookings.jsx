@@ -74,6 +74,20 @@ export default function Booking() {
         setIsFormOpen(false);
         setCurrentPage(1);
         setRefreshKey((current) => current + 1);
+
+        setDialog({
+            isOpen: true,
+            title: "Booking Created",
+            message: "Booking berhasil dibuat.",
+            type: "success",
+            onConfirm: () => {
+                setDialog((current) => ({
+                    ...current,
+                    isOpen: false,
+                    onConfirm: null,
+                }));
+            },
+        });
     };
 
     const handleView = (booking) => {

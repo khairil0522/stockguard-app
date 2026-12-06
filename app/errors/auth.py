@@ -39,6 +39,11 @@ class RoleNotAllowDoubleError(AppError):
     detail = "Role System cannot be duplicated"
     error_code = "ROLE_DUPLICATED"
 
+class RoleInUseError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    detail = "Role is currently assigned to one or more users."
+    error_code = "ROLE_USE_ISSUE"
+
 # Permission Error List
 class PermissionNotFoundError(AppError):
     status_code = status.HTTP_404_NOT_FOUND

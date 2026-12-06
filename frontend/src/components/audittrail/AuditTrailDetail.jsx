@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { formatDateID } from "../../utils/formatters";
 
 const AuditTrailDetail = ({ log, onClose }) => {
     if (!log) return null;
@@ -37,25 +38,6 @@ const AuditTrailDetail = ({ log, onClose }) => {
         return String(value);
     };
 
-    const formatDate = (value) => {
-        if (!value) return "-";
-
-        const date = new Date(value);
-
-        if (Number.isNaN(date.getTime())) {
-            return value;
-        }
-
-        return date.toLocaleString("id-ID", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-        });
-    };
-
     return (
         <div className="space-y-6 p-6">
 
@@ -72,17 +54,31 @@ const AuditTrailDetail = ({ log, onClose }) => {
                 </div>
 
                 <span
-                    className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-medium ${
-                        log.event_type === "FRAUD"
+                    className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-medium ${log.event_type === "FRAUD"
                             ? "bg-red-500/10 text-red-400"
                             : log.event_type === "SECURITY"
-                            ? "bg-yellow-500/10 text-yellow-400"
-                            : "bg-emerald-500/10 text-emerald-400"
-                    }`}
+                                ? "bg-yellow-500/10 text-yellow-400"
+                                : "bg-emerald-500/10 text-emerald-400"
+                        }`}
                 >
                     {log.event_type}
                 </span>
             </div>
+
+            {/* Description */}
+            {log.description && (
+                <section>
+                    <h3 className="mb-3 text-sm font-semibold text-white">
+                        Description
+                    </h3>
+
+                    <div className="rounded-xl border border-[#292929] bg-[#111113] p-4">
+                        <p className="text-sm leading-relaxed text-slate-300">
+                            {log.description}
+                        </p>
+                    </div>
+                </section>
+            )}
 
             {/* Event Information */}
             <section>
@@ -92,14 +88,14 @@ const AuditTrailDetail = ({ log, onClose }) => {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="rounded-xl border border-[#292929] bg-[#111113] p-4">
-                        <p className="text-xs text-slate-500">Actor</p>
+                        <p className="text-xs text-slate-500">Severity</p>
                         <p className="mt-1 text-sm text-white">
-                            {log.user_name ?? log.user_id ?? "SYSTEM"}
+                            {log.severity ?? "-"}
                         </p>
                     </div>
 
                     <div className="rounded-xl border border-[#292929] bg-[#111113] p-4">
-                        <p className="text-xs text-slate-500">Actor Type</p>
+                        <p className="text-xs text-slate-500">Actor</p>
                         <p className="mt-1 text-sm text-white">
                             {log.actor_type ?? "-"}
                         </p>
@@ -115,7 +111,7 @@ const AuditTrailDetail = ({ log, onClose }) => {
                     <div className="rounded-xl border border-[#292929] bg-[#111113] p-4">
                         <p className="text-xs text-slate-500">Created At</p>
                         <p className="mt-1 text-sm text-white">
-                            {formatDate(log.created_at ?? log.date)}
+                            {formatDateID(log.created_at)}
                         </p>
                     </div>
                 </div>

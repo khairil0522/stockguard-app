@@ -1,282 +1,25 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X, Upload } from "lucide-react";
 import { formatPrice } from "../../utils/formatters";
-import { Upload } from "lucide-react";
+import { createProduct, updateProduct } from "../../services/productService";
+import DialogBox from "../common/DialogBox";
 
-const existingProducts = [
-	{
-		id: 1,
-		name: "Logitech MX Master 3S",
-		sku: "LOG-MX3S-BLK",
-		category: "Accessories",
-		stock: 42,
-		status: "Active",
-	},
-	{
-		id: 2,
-		name: "Keychron K8 Pro",
-		sku: "KEY-K8P-RGB",
-		category: "Accessories",
-		stock: 27,
-		status: "Active",
-	},
-	{
-		id: 3,
-		name: "Anker 565 USB-C Hub",
-		sku: "ANK-565-HUB",
-		category: "Accessories",
-		stock: 18,
-		status: "Active",
-	},
-	{
-		id: 4,
-		name: "Samsung T7 Shield 1TB",
-		sku: "SAM-T7S-1TB",
-		category: "Storage",
-		stock: 31,
-		status: "Active",
-	},
-	{
-		id: 5,
-		name: "Kingston DataTraveler 128GB",
-		sku: "KIN-DT-128G",
-		category: "Storage",
-		stock: 76,
-		status: "Active",
-	},
-	{
-		id: 6,
-		name: "WD Blue SN580 1TB",
-		sku: "WDB-SN580-1T",
-		category: "Storage",
-		stock: 14,
-		status: "Active",
-	},
-	{
-		id: 7,
-		name: "Corsair Vengeance 16GB DDR5",
-		sku: "COR-VEN-16D5",
-		category: "Components",
-		stock: 23,
-		status: "Active",
-	},
-	{
-		id: 8,
-		name: "ASUS Prime B650M-A",
-		sku: "ASU-B650M-A",
-		category: "Components",
-		stock: 9,
-		status: "Active",
-	},
-	{
-		id: 9,
-		name: "AMD Ryzen 5 7600",
-		sku: "AMD-R5-7600",
-		category: "Processors",
-		stock: 12,
-		status: "Active",
-	},
-	{
-		id: 10,
-		name: "Intel Core i5-14400F",
-		sku: "INT-I5-144F",
-		category: "Processors",
-		stock: 8,
-		status: "Active",
-	},
-	{
-		id: 11,
-		name: "AOC 24G2SP 24-inch",
-		sku: "AOC-24G2SP",
-		category: "Monitors",
-		stock: 16,
-		status: "Active",
-	},
-	{
-		id: 12,
-		name: "LG UltraGear 27GR75Q",
-		sku: "LG-27GR75Q",
-		category: "Monitors",
-		stock: 7,
-		status: "Active",
-	},
-	{
-		id: 13,
-		name: "Dell P2422H",
-		sku: "DEL-P2422H",
-		category: "Monitors",
-		stock: 11,
-		status: "Active",
-	},
-	{
-		id: 14,
-		name: "Epson L3250",
-		sku: "EPS-L3250",
-		category: "Printers",
-		stock: 5,
-		status: "Active",
-	},
-	{
-		id: 15,
-		name: "Canon PIXMA G3730",
-		sku: "CAN-G3730",
-		category: "Printers",
-		stock: 4,
-		status: "Active",
-	},
-	{
-		id: 16,
-		name: "Brother HL-L3240CDW",
-		sku: "BRO-L3240CD",
-		category: "Printers",
-		stock: 0,
-		status: "Inactive",
-	},
-	{
-		id: 17,
-		name: "TP-Link Archer AX23",
-		sku: "TPL-AX23-AX",
-		category: "Networking",
-		stock: 19,
-		status: "Active",
-	},
-	{
-		id: 18,
-		name: "Ubiquiti UniFi U6 Lite",
-		sku: "UBQ-U6-LITE",
-		category: "Networking",
-		stock: 6,
-		status: "Active",
-	},
-	{
-		id: 19,
-		name: "MikroTik hAP ax2",
-		sku: "MIK-HAP-AX2",
-		category: "Networking",
-		stock: 13,
-		status: "Active",
-	},
-	{
-		id: 20,
-		name: "APC Back-UPS 650VA",
-		sku: "APC-BK650-AS",
-		category: "Power",
-		stock: 10,
-		status: "Active",
-	},
-	{
-		id: 21,
-		name: "Belkin Surge Protector 6-Port",
-		sku: "BEL-SP6-001",
-		category: "Power",
-		stock: 28,
-		status: "Active",
-	},
-	{
-		id: 22,
-		name: "UGREEN 100W GaN Charger",
-		sku: "UGR-GAN100W",
-		category: "Power",
-		stock: 35,
-		status: "Active",
-	},
-	{
-		id: 23,
-		name: "Baseus 100W USB-C Cable",
-		sku: "BAS-CBL100W",
-		category: "Cables",
-		stock: 64,
-		status: "Active",
-	},
-	{
-		id: 24,
-		name: "Vention HDMI 2.1 Cable 2M",
-		sku: "VEN-HDMI21-2M",
-		category: "Cables",
-		stock: 47,
-		status: "Active",
-	},
-	{
-		id: 25,
-		name: "Belkin USB-C to Lightning Cable",
-		sku: "BEL-USBC-LTG",
-		category: "Cables",
-		stock: 21,
-		status: "Active",
-	},
-	{
-		id: 26,
-		name: "JBL Tune 770NC",
-		sku: "JBL-T770NC-BLK",
-		category: "Audio",
-		stock: 17,
-		status: "Active",
-	},
-	{
-		id: 27,
-		name: "Sony WH-CH520",
-		sku: "SNY-WHCH520",
-		category: "Audio",
-		stock: 25,
-		status: "Active",
-	},
-	{
-		id: 28,
-		name: "Razer BlackShark V2 X",
-		sku: "RAZ-BSV2X-BLK",
-		category: "Gaming",
-		stock: 9,
-		status: "Active",
-	},
-	{
-		id: 29,
-		name: "SteelSeries QcK Large",
-		sku: "STL-QCK-LRG",
-		category: "Gaming",
-		stock: 32,
-		status: "Active",
-	},
-	{
-		id: 30,
-		name: "Logitech C920 HD Pro",
-		sku: "LOG-C920-PRO",
-		category: "Webcams",
-		stock: 0,
-		status: "Inactive",
-	},
-];
-
-const ProductForm = ({ product = null, onClose }) => {
-	const [skuSuggestions, setSkuSuggestions] = useState([]);
-
+const ProductForm = ({ product = null, onClose, onSuccess }) => {
 	const [form, setForm] = useState({
-		name: product.name,
-		sku: product.sku,
-		description: product.description,
-		category: product.category,
-		price: product.price,
-		photo: product.photo,
+		name: product?.name ?? "",
+		sku: product?.sku ?? "",
+		description: product?.description ?? "",
+		unit_price: product?.unit_price ?? "",
+		min_stock: product?.min_stock ?? "",
+		photo: product?.photo ?? null,
 	});
 
-	const handleSkuChange = (event) => {
-		const value = event.target.value;
-
-		setForm((prev) => ({
-			...prev,
-			sku: value,
-		}));
-
-		if (!value.trim()) {
-			setSkuSuggestions([]);
-			return;
-		}
-
-		const suggestions = existingProducts.filter((product) =>
-			product.sku.toLowerCase().includes(value.toLowerCase())
-		);
-
-		setSkuSuggestions(suggestions);
-	};
+	const [dialog, setDialog] = useState({
+		isOpen: false,
+		title: "",
+		message: "",
+		type: "info",
+	});
 
 	const handleChange = (event) => {
 		const { name, value } = event.target;
@@ -296,10 +39,81 @@ const ProductForm = ({ product = null, onClose }) => {
 		}));
 	};
 
-	const handleSubmit = (event) => {
+	const handleSubmit = async (event) => {
 		event.preventDefault();
 
-		console.log("Product form:", form);
+		if (!form.name.trim()) {
+			setDialog({
+				isOpen: true,
+				title: "Product Name Required",
+				message: "Product name wajib diisi.",
+				type: "error",
+			});
+			return;
+		}
+
+		if (!form.sku.trim()) {
+			setDialog({
+				isOpen: true,
+				title: "SKU Required",
+				message: "SKU wajib diisi.",
+				type: "error",
+			});
+			return;
+		}
+
+		if (Number(form.unit_price) <= 0) {
+			setDialog({
+				isOpen: true,
+				title: "Invalid Unit Price",
+				message: "Unit price harus lebih besar dari 0.",
+				type: "error",
+			});
+			return;
+		}
+
+		if (Number(form.min_stock) <= 0) {
+			setDialog({
+				isOpen: true,
+				title: "Invalid Minimum Stock",
+				message: "Minimum stock harus lebih besar dari 0.",
+				type: "error",
+			});
+			return;
+		}
+
+		try {
+			const productData = {
+				name: form.name.trim(),
+				description: form.description.trim() || null,
+				unit_price: Number(form.unit_price),
+				min_stock: Number(form.min_stock),
+			};
+
+			if (product) {
+				await updateProduct(product.id, productData);
+			} else {
+				await createProduct({
+					...productData,
+					sku: form.sku.trim(),
+				});
+			}
+
+			onSuccess?.();
+			onClose();
+		} catch (error) {
+			if (error.response?.status === 409) {
+				setDialog({
+					isOpen: true,
+					title: "SKU Already Exists",
+					message: error.response.data.detail,
+					type: "error",
+				});
+				return;
+			}
+
+			console.error("Failed to save product:", error);
+		}
 	};
 
 	return (
@@ -310,11 +124,13 @@ const ProductForm = ({ product = null, onClose }) => {
 				<div className="flex items-center justify-between border-b border-[#292929] px-5 py-4 sm:px-6">
 					<div>
 						<h2 className="text-lg font-semibold text-white">
-							Add Product
+							{product ? "Edit Product" : "Add Product"}
 						</h2>
 
 						<p className="mt-1 text-xs text-slate-500">
-							Add a new product to StockGuard.
+							{product
+								? "Update product information."
+								: "Add a new product to StockGuard."}
 						</p>
 					</div>
 
@@ -349,7 +165,7 @@ const ProductForm = ({ product = null, onClose }) => {
 							</div>
 
 							{/* SKU */}
-							<div className="relative">
+							<div>
 								<label className="mb-2 block text-sm font-medium text-slate-300">
 									SKU
 								</label>
@@ -358,79 +174,53 @@ const ProductForm = ({ product = null, onClose }) => {
 									type="text"
 									name="sku"
 									value={form.sku}
-									onChange={handleSkuChange}
+									onChange={handleChange}
 									placeholder="PRD-001"
 									autoComplete="off"
-									className="h-11 w-full rounded-lg border border-[#292929] bg-[#111113] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#d9a928]"
+									className={`h-11 w-full rounded-lg border border-[#292929] bg-[#111113] px-3 text-sm outline-none transition ${product
+										? "cursor-not-allowed text-slate-500"
+										: "text-white focus:border-[#d9a928]"
+										}`}
 								/>
-
-								{skuSuggestions.length > 0 && (
-									<div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-[#292929] bg-[#151516] shadow-xl">
-										{skuSuggestions.map((product) => (
-											<button
-												key={product.sku}
-												type="button"
-												onClick={() => {
-													setForm((prev) => ({
-														...prev,
-														sku: product.sku,
-													}));
-
-													setSkuSuggestions([]);
-												}}
-												className="flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-white/5"
-											>
-												<span className="text-sm font-medium text-white">
-													{product.sku}
-												</span>
-
-												<span className="ml-4 truncate text-xs text-slate-500">
-													{product.name}
-												</span>
-											</button>
-										))}
-									</div>
-								)}
 							</div>
 
-							{/* Category */}
+							{/* Unit Price */}
 							<div>
 								<label className="mb-2 block text-sm font-medium text-slate-300">
-									Category
-								</label>
-
-								<select
-									name="category"
-									value={form.category}
-									onChange={handleChange}
-									className="h-11 w-full rounded-lg border border-[#292929] bg-[#111113] px-3 text-sm text-white outline-none transition focus:border-[#d9a928]"
-								>
-									<option value="">Select category</option>
-									<option value="electronics">Electronics</option>
-									<option value="accessories">Accessories</option>
-									<option value="office">Office Equipment</option>
-								</select>
-							</div>
-
-							{/* Price */}
-							<div>
-								<label className="mb-2 block text-sm font-medium text-slate-300">
-									Price
+									Unit Price
 								</label>
 
 								<input
 									type="text"
 									inputMode="numeric"
-									name="price"
-									value={formatPrice(form.price)}
+									name="unit_price"
+									value={formatPrice(form.unit_price)}
 									onChange={(event) => {
-										const rawValue = event.target.value.replace(/\D/g, "");
+										const rawValue =
+											event.target.value.replace(/\D/g, "");
 
 										setForm((prev) => ({
 											...prev,
-											price: rawValue,
+											unit_price: rawValue,
 										}));
 									}}
+									placeholder="0"
+									className="h-11 w-full rounded-lg border border-[#292929] bg-[#111113] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#d9a928]"
+								/>
+							</div>
+
+							{/* Minimum Stock */}
+							<div>
+								<label className="mb-2 block text-sm font-medium text-slate-300">
+									Minimum Stock
+								</label>
+
+								<input
+									type="number"
+									name="min_stock"
+									value={form.min_stock}
+									onChange={handleChange}
+									min="0"
 									placeholder="0"
 									className="h-11 w-full rounded-lg border border-[#292929] bg-[#111113] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#d9a928]"
 								/>
@@ -496,8 +286,6 @@ const ProductForm = ({ product = null, onClose }) => {
 						</div>
 					</div>
 
-
-
 					{/* Footer */}
 					<div className="flex flex-col-reverse gap-3 border-t border-[#292929] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
 						<button
@@ -512,10 +300,22 @@ const ProductForm = ({ product = null, onClose }) => {
 							type="submit"
 							className="rounded-lg bg-[#d9a928] px-5 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
 						>
-							Save Product
+							{product ? "Update Product" : "Save Product"}
 						</button>
 					</div>
 				</form>
+				<DialogBox
+					isOpen={dialog.isOpen}
+					title={dialog.title}
+					message={dialog.message}
+					type={dialog.type}
+					onConfirm={() =>
+						setDialog((prev) => ({
+							...prev,
+							isOpen: false,
+						}))
+					}
+				/>
 			</div>
 		</div>
 	);

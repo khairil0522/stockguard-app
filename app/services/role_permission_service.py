@@ -8,10 +8,13 @@ from app.models.role_permissions import RolePermission
 from app.models.users import User
 from app.repositories.permission_repository import permission_repository
 from app.repositories.role_permission_repository import role_permission_repository
+from app.repositories.role_repository import role_repository
 from app.schemas.role_permission import (
     RolePermissionAssign,
+    RolePermissionListResponse,
     RolePermissionRead,
     RolePermissionRemove,
+    RolePRead,
 )
 
 
@@ -31,6 +34,49 @@ class RolePermissionService:
             )
 
         return permission_list
+
+
+    async def get_roles_with_permission_count(
+        self,
+        db: AsyncSession,
+        page: int,
+        limit: int,
+        search: str | None = None,
+        type: str | None = None,
+    ) -> RolePermissionListResponse:
+
+        total = await role_repository.count_all(
+            db,
+            search=search,
+            type=type,
+        )
+
+        rows = await role_repository.get_role_counting_permissions(
+            db,
+            page=page,
+            limit=limit,
+            search=search,
+            type=type,
+        )
+
+        items = [
+            RolePRead(
+                id=row.id,
+                name=row.name,
+                description=row.description,
+                permissions=row.permissions,
+            )
+            for row in rows
+        ]
+
+        return RolePermissionListResponse(
+            items=items,
+            page=page,
+            limit=limit,
+            total=total,
+            total_pages=(total + limit - 1) // limit,
+        )
+    
 
     async def assign_permissions_to_role(self, db: AsyncSession, role_id: UUID, payload: RolePermissionAssign, current_user: User) -> list[RolePermissionRead]:
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Search, X } from "lucide-react";
-import { fetchInventory } from "../../services/inventoryService";
+import { fetchInventoryLov } from "../../services/inventoryService";
 
 export default function StockMovementForm({ onSubmit, onCancel }) {
 
@@ -18,7 +18,7 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
 
     const loadProducts = async () => {
         try {
-            const data = await fetchInventory();
+            const data = await fetchInventoryLov();
             setProducts(data);
         } catch (error) {
             console.error("Failed to load products:", error);
@@ -93,7 +93,7 @@ export default function StockMovementForm({ onSubmit, onCancel }) {
                                     {filteredProducts.length > 0 ? (
                                         filteredProducts.map((product) => (
                                             <button
-                                                key={product.id}
+                                                key={product.product_id}
                                                 type="button"
                                                 onClick={() => {
                                                     setSelectedProduct(product);

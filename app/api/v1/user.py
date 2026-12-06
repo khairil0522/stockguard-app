@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -19,8 +19,8 @@ from app.models.users import User
 from app.schemas.user import (
     UserCreate,
     UserDetailRead,
+    UserListResponse,
     UserLOVResponse,
-    UserRead,
     UserRoleUpdate,
     UserUpdate,
 )
@@ -31,23 +31,29 @@ router = APIRouter(
     tags=["User Management"],
 )
 
+CURRENT_USER_DEPENDENCY = Depends(get_current_user)
+
 @router.get(
     "/",
-    response_model=list[UserRead],
+    response_model=UserListResponse,
     dependencies=[Depends(require_permission("user.read"))],
 )
 async def get_users(
-    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: User = CURRENT_USER_DEPENDENCY,
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=100),
+    search: str | None = None,
+    activeStatus: str | None = None,
 ):
-    try: 
-        return await user_service.get_all(db, current_user.id)
-    
-    except RoleNotFoundError as exc:
-        raise HTTPException(
-            status_code=exc.status_code,
-            detail=exc.detail,
-        )
+    return await user_service.get_all(
+        db,
+        user_id=current_user.id,
+        page=page,
+        limit=limit,
+        search=search,
+        activeStatus=activeStatus,
+    )
 
 @router.get(
     "/lov",
@@ -194,6 +200,44 @@ async def update_user_role(
         )
 
     except RoleAlreadyAssignedError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+        )
+
+    except PermissionDeniedError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+        )
+    
+
+@router.delete(
+    "/{user_id}/role/{role_id}",
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_permission("user.role.remove"))],
+)
+async def remove_user_role(
+    user_id: UUID,
+    role_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    try:
+        return await user_service.remove_userrole(
+            db,
+            current_user,
+            user_id,
+            role_id
+        )
+
+    except UserNotFoundError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+        )
+
+    except RoleNotFoundError as exc:
         raise HTTPException(
             status_code=exc.status_code,
             detail=exc.detail,

@@ -5,7 +5,6 @@ export default function RoleTable({
     onView,
     onEdit,
     onDelete,
-    onToggleStatus,
 }) {
     return (
         <div className="overflow-x-auto">

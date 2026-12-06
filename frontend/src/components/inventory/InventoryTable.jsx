@@ -32,21 +32,38 @@ const InventoryTable = ({ inventory = [], onView }) => {
                         {inventory.length > 0 ? (
                             inventory.map((inv) => (
                                 <tr
-                                    key={inv.id}
+                                    key={inv.product_id}
                                     className="border-b border-[#292929]"
                                 >
                                     <td className="px-5 py-4">
                                         <p className="font-medium text-white">
-                                            {inv.name}
+                                            {inv.product_name}
+                                        </p>
+                                        <p className="mt-1 inline-block rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-400">
+                                            SKU: {inv.sku}
                                         </p>
                                     </td>
 
                                     <td className="px-5 py-4 text-sm text-slate-400">
-                                        {inv.on_hand}
+                                        <span
+                                            className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium ${inv.on_hand < inv.min_stock
+                                                ? "bg-red-500/10 text-red-400"
+                                                : "bg-emerald-500/10 text-emerald-400"
+                                                }`}
+                                        >
+                                            {inv.on_hand}
+                                        </span>
                                     </td>
 
                                     <td className="px-5 py-4 text-sm text-white">
-                                        {inv.available}
+                                        <span
+                                            className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium ${inv.on_hand < inv.min_stock
+                                                ? "bg-red-500/10 text-red-400"
+                                                : "bg-emerald-500/10 text-emerald-400"
+                                                }`}
+                                        >
+                                            {inv.available_qty}
+                                        </span>
                                     </td>
 
                                     <td className="px-5 py-4">
@@ -85,11 +102,14 @@ const InventoryTable = ({ inventory = [], onView }) => {
             <div className="divide-y divide-[#292929] md:hidden">
                 {inventory.length > 0 ? (
                     inventory.map((inv) => (
-                        <div key={inv.id} className="p-4">
+                        <div key={inv.product_id} className="p-4">
                             <div className="flex items-start justify-between gap-4">
                                 <div>
                                     <p className="font-medium text-white">
-                                        {inv.name}
+                                        {inv.product_name}
+                                    </p>
+                                    <p className="mt-1 inline-block rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-400">
+                                        SKU: {inv.sku}
                                     </p>
                                 </div>
                             </div>
@@ -101,7 +121,14 @@ const InventoryTable = ({ inventory = [], onView }) => {
                                     </p>
 
                                     <p className="mt-1 text-sm text-slate-300">
-                                        {inv.on_hand}
+                                        <span
+                                            className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium ${inv.on_hand < inv.min_stock
+                                                ? "bg-red-500/10 text-red-400"
+                                                : "bg-emerald-500/10 text-emerald-400"
+                                                }`}
+                                        >
+                                            {inv.on_hand}
+                                        </span>
                                     </p>
                                 </div>
 
@@ -111,7 +138,14 @@ const InventoryTable = ({ inventory = [], onView }) => {
                                     </p>
 
                                     <p className="mt-1 text-sm text-white">
-                                        {inv.available}
+                                        <span
+                                            className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium ${inv.on_hand < inv.min_stock
+                                                ? "bg-red-500/10 text-red-400"
+                                                : "bg-emerald-500/10 text-emerald-400"
+                                                }`}
+                                        >
+                                            {inv.available_qty}
+                                        </span> 
                                     </p>
                                 </div>
                             </div>

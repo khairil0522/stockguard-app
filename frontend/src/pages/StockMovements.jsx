@@ -7,6 +7,7 @@ import Pagination from "../components/common/Pagination";
 import Modal from "../components/common/Modal";
 import { fetchStockMovements, createStockAdjustment } from "../services/stockService";
 import { formatMovementDate } from "../utils/formatters";
+import DialogBox from "../components/common/DialogBox";
 
 const StockMovement = () => {
     const [search, setSearch] = useState("");
@@ -18,6 +19,15 @@ const StockMovement = () => {
     const [totalPages, setTotalPages] = useState(1);
 
     const itemsPerPage = 5;
+
+    const [dialog, setDialog] = useState({
+        isOpen: false,
+        title: "",
+        message: "",
+        type: "info",
+        onConfirm: undefined,
+        onCancel: undefined,
+    });
 
     const loadMovements = async () => {
         try {
@@ -53,8 +63,41 @@ const StockMovement = () => {
 
             setIsAdjustStockOpen(false);
             await loadMovements();
+
+            setDialog({
+                isOpen: true,
+                title: "Stock Adjusted",
+                message: "Stock berhasil diperbarui.",
+                type: "success",
+                onConfirm: () => {
+                    setDialog((prev) => ({
+                        ...prev,
+                        isOpen: false,
+                        onConfirm: undefined,
+                        onCancel: undefined,
+                    }));
+                },
+            });
+
         } catch (error) {
             console.error("Failed to adjust stock:", error);
+
+            setDialog({
+                isOpen: true,
+                title: "Stock Adjustment Failed",
+                message:
+                    error.response?.data?.detail ??
+                    "Gagal melakukan penyesuaian stok.",
+                type: "error",
+                onConfirm: () => {
+                    setDialog((prev) => ({
+                        ...prev,
+                        isOpen: false,
+                        onConfirm: undefined,
+                        onCancel: undefined,
+                    }));
+                },
+            });
         }
     };
 
@@ -204,6 +247,14 @@ const StockMovement = () => {
                     />
                 </div>
             </Modal>
+            <DialogBox
+                isOpen={dialog.isOpen}
+                title={dialog.title}
+                message={dialog.message}
+                type={dialog.type}
+                onConfirm={dialog.onConfirm}
+                onCancel={dialog.onCancel}
+            />
         </>
     );
 };

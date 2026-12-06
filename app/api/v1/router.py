@@ -24,10 +24,11 @@ router.include_router(dashboard_customer_router)
 router.include_router(inventory_router)
 
 router.include_router(auth_router)
+
+router.include_router(role_permission_router)
 router.include_router(role_router)
 router.include_router(permission_router)
-router.include_router(role_permission_router)
-router.include_router(user_router)
 
+router.include_router(user_router)
 router.include_router(audit_router)
 router.include_router(workspace_setting_router)

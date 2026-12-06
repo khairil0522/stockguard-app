@@ -1,3 +1,4 @@
+from math import ceil
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -5,19 +6,48 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.errors.auth import PermissionAlreadyError, PermissionNotFoundError
 from app.models.permissions import Permission
 from app.repositories.permission_repository import permission_repository
-from app.schemas.permission import PermissionCreate, PermissionRead, PermissionUpdate
+from app.schemas.permission import (
+    PermissionCreate,
+    PermissionListResponse,
+    PermissionRead,
+    PermissionUpdate,
+)
 
 
 class PermissionService:
 
-    async def get_all(self, db: AsyncSession) -> list[PermissionRead]:
+    async def get_all(
+            self,
+            db: AsyncSession,
+            page: int = 1,
+            limit: int = 10,
+            search : str | None = None,
+            module : str | None = None
+    ) -> PermissionListResponse:
 
-        permissions = await permission_repository.get_all(db)
+        permissions = await permission_repository.get_all(db, page, limit, search, module)
+        total = await permission_repository.count_all(db, search=search, module=module)
+        total_pages = ceil(total / limit) if total > 0 else 0
+
+        items = []
+        for permission in permissions:
+            items.append(
+                PermissionRead(
+                    id = permission.id,
+                    code = permission.code,
+                    name = permission.name,
+                    description = permission.description,
+                    created_at = permission.created_at
+                )
+            )
         
-        return [
-            PermissionRead.model_validate(permission)
-            for permission in permissions
-        ]
+        return PermissionListResponse(
+            items=items,
+            page=page,
+            limit=limit,
+            total=total,
+            total_pages=total_pages,
+        )
 
 
     async def get_by_id(self, db: AsyncSession, permission_id: UUID) -> PermissionRead:
@@ -64,5 +94,15 @@ class PermissionService:
         await db.refresh(permission)
 
         return PermissionRead.model_validate(permission)
+
+
+    async def delete(self, db: AsyncSession, permission_id: UUID) -> None:
+        permission = await permission_repository.get_by_id(db, permission_id)
+
+        if not permission:
+            raise PermissionNotFoundError()
+
+        await permission_repository.delete(db, permission)
+        await db.commit()
 
 permission_service = PermissionService()

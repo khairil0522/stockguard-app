@@ -1,145 +1,88 @@
-import { useMemo, useState } from "react";
-import { Plus, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Plus, Search, SlidersHorizontal, UsersRound, X } from "lucide-react";
 
 import UserTable from "../components/users/UserTable";
 import UserForm from "../components/users/UserForm";
+import UserManageRoleForm from "../components/users/UserManageRoleForm";
 import Modal from "../components/common/Modal";
 import Pagination from "../components/common/Pagination";
+import DialogBox from "../components/common/DialogBox";
+
+/* Auth Level */
 import { useAuth } from "../context/AuthContext";
-
-const dummyUsers = [
-    {
-        id: "cb25ce18-1a58-48db-b728-5fc0bfca575d",
-        username: "superadmin",
-        full_name: "StockGuard Super Admin",
-        roles: ["SUPERADMIN"],
-        is_active: true,
-        email: "superadmin@stockguard.local",
-        phone_number: "+62 812-0000-0001",
-        address: "Jakarta",
-        company_name: "StockGuard",
-        role_id: "role-superadmin",
-    },
-    {
-        id: "8f2a1c44-7b91-4d2e-91f0-22a6f8b71c03",
-        username: "admin",
-        full_name: "StockGuard Administrator",
-        roles: ["ADMIN"],
-        is_active: true,
-        email: "admin@stockguard.local",
-        phone_number: "+62 812-0000-0002",
-        address: "Jakarta",
-        company_name: "StockGuard",
-        role_id: "role-admin",
-    },
-    {
-        id: "2c7e9a11-5f63-4a18-b2d7-91c4e8a62f10",
-        username: "operator",
-        full_name: "StockGuard Operator",
-        roles: ["OPERATOR"],
-        is_active: true,
-        email: "operator@stockguard.local",
-        phone_number: "+62 812-0000-0003",
-        address: "Jakarta",
-        company_name: "StockGuard",
-        role_id: "role-operator",
-    },
-    {
-        id: "4e7d8b22-31f2-45c9-a6d1-83b4e7f92a11",
-        username: "inventory",
-        full_name: "Inventory Manager",
-        roles: ["INVENTORY_MANAGER"],
-        is_active: true,
-        email: "inventory@stockguard.local",
-        phone_number: "+62 812-0000-0004",
-        address: "Bekasi",
-        company_name: "StockGuard",
-        role_id: "role-inventory",
-    },
-    {
-        id: "91a6c2e5-54d3-4f8a-b721-6c93e5d10b42",
-        username: "customer",
-        full_name: "StockGuard Customer",
-        roles: ["CUSTOMER"],
-        is_active: false,
-        email: "customer@stockguard.local",
-        phone_number: "+62 812-0000-0005",
-        address: "Bandung",
-        company_name: "Customer Company",
-        role_id: "role-customer",
-    },
-];
-
-const roleOptions = [
-    {
-        id: "role-superadmin",
-        name: "SUPERADMIN",
-    },
-    {
-        id: "role-admin",
-        name: "ADMIN",
-    },
-    {
-        id: "role-operator",
-        name: "OPERATOR",
-    },
-    {
-        id: "role-inventory",
-        name: "INVENTORY_MANAGER",
-    },
-    {
-        id: "role-customer",
-        name: "CUSTOMER",
-    },
-];
+/* Ini dimana digunakan untuk access permission saat login */
+import { fetchRolesLov, fetchUsers, updateUserRole, removeUserRole } from "../services/userService";
 
 export default function Users() {
     const { hasRole } = useAuth();
 
     const [isFilterOpen, setIsFilterOpen] = useState(false);
-    const [users, setUsers] = useState(dummyUsers);
+    const [users, setUsers] = useState([]);
+    const [roles, setRoles] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
 
     const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(5);
+    const [totalPages, setTotalPages] = useState(0);
 
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [formMode, setFormMode] = useState("create");
     const [selectedUser, setSelectedUser] = useState(null);
 
     const [isViewOpen, setIsViewOpen] = useState(false);
+    const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
 
-    const itemsPerPage = 5;
+    const [dialog, setDialog] = useState({
+        isOpen: false,
+        title: "",
+        message: "",
+        type: "info",
+        onConfirm: undefined,
+        onCancel: undefined,
+    });
 
     const canManageRole =
         hasRole("SUPERADMIN") || hasRole("ADMIN");
 
-    const filteredUsers = useMemo(() => {
-        const keyword = search.toLowerCase().trim();
+    console.log("Can Manage Role:", canManageRole);
 
-        return users.filter((user) => {
-            const matchesSearch =
-                !keyword ||
-                user.full_name.toLowerCase().includes(keyword) ||
-                user.username.toLowerCase().includes(keyword);
+    useEffect(() => {
+        async function loadUsers() {
+            try {
+                setLoading(true);
+                setError("");
 
-            const matchesStatus =
-                statusFilter === "all" ||
-                (statusFilter === "active" && user.is_active) ||
-                (statusFilter === "inactive" && !user.is_active);
+                const response = await fetchUsers(currentPage, itemsPerPage, search, statusFilter);
 
-            return matchesSearch && matchesStatus;
-        });
-    }, [users, search, statusFilter]);
+                setUsers(response.items);
+                setTotalPages(response.total_pages)
 
-    const totalPages = Math.ceil(
-        filteredUsers.length / itemsPerPage
-    );
+            } catch (error) {
+                console.error("Failed to fetch users:", error);
+                setError("Failed to load users.");
+            } finally {
+                setLoading(false);
+            }
+        }
 
-    const paginatedUsers = filteredUsers.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
+        loadUsers();
+    }, [currentPage, itemsPerPage, search, statusFilter]);
+
+    useEffect(() => {
+        async function loadRoles() {
+            try {
+                const response = await fetchRolesLov();
+                setRoles(response);
+            } catch (error) {
+                console.error("Failed to fetch roles:", error);
+            }
+        }
+
+        loadRoles();
+    }, []);
 
     const openCreateForm = () => {
         setFormMode("create");
@@ -151,6 +94,11 @@ export default function Users() {
         setFormMode("edit");
         setSelectedUser(user);
         setIsFormOpen(true);
+    };
+
+    const openManageRole = (user) => {
+        setSelectedUser(user);
+        setIsRoleFormOpen(true);
     };
 
     const handleView = (user) => {
@@ -173,7 +121,7 @@ export default function Users() {
 
     const handleSubmit = (payload) => {
         if (formMode === "create") {
-            const role = roleOptions.find(
+            const role = role.find(
                 (item) => item.id === payload.role_id
             );
 
@@ -202,6 +150,102 @@ export default function Users() {
 
         setIsFormOpen(false);
         setSelectedUser(null);
+    };
+
+    const handleManageRoleSubmit = async (payload) => {
+        try {
+            await updateUserRole(selectedUser.id, payload);
+
+            // Refresh user list
+            const response = await fetchUsers(
+                currentPage,
+                itemsPerPage,
+                search,
+                statusFilter
+            );
+
+            setUsers(response.items);
+            setTotalPages(response.total_pages);
+
+            setIsRoleFormOpen(false);
+            setSelectedUser(null);
+
+            setDialog({
+                isOpen: true,
+                title: "Success to Remove Role",
+                message: `${role.name} successfully assigned from ${user.full_name}.`,
+                type: "success",
+                onConfirm: () => setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                })),
+            });
+
+        } catch (error) {
+            setDialog({
+                isOpen: true,
+                title: "Failed to Remove Role",
+                message: error.response?.data?.detail || error.message,
+                type: "error",
+                onConfirm: () => setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                })),
+            });
+        }
+    };
+
+    const handleRemoveRole = (user, role) => {
+        setDialog({
+            isOpen: true,
+            title: "Remove User Role",
+            message: `Are you sure you want to remove ${role.name} from ${user.full_name}?`,
+            type: "confirm",
+            onConfirm: () => confirmRemoveRole(user, role),
+            onCancel: () => setDialog((prev) => ({
+                ...prev,
+                isOpen: false,
+            })),
+        });
+    };
+
+    const confirmRemoveRole = async (user, role) => {
+        try {
+            await removeUserRole(user.id, role.id);
+
+            const response = await fetchUsers(
+                currentPage,
+                itemsPerPage,
+                search,
+                statusFilter
+            );
+
+            setUsers(response.items);
+            setTotalPages(response.total_pages);
+
+            setDialog({
+                isOpen: true,
+                title: "Success",
+                message: `${role.name} successfully removed from ${user.full_name}.`,
+                type: "success",
+                onConfirm: () => setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                })),
+            });
+
+        } catch (error) {
+            setDialog({
+                isOpen: true,
+                title: "Failed to Remove Role",
+                message: error.response?.data?.detail || error.message,
+                type: "error",
+                onConfirm: () => setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                })),
+            });
+        }
     };
 
     return (
@@ -246,8 +290,8 @@ export default function Users() {
                             type="button"
                             onClick={() => setIsFilterOpen((prev) => !prev)}
                             className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium transition ${statusFilter !== "all"
-                                    ? "border-[#5b4618] bg-[#5b4618]/20 text-[#d9a928]"
-                                    : "border-[#292929] bg-[#0d0d0e] text-slate-500 hover:text-slate-300"
+                                ? "border-[#5b4618] bg-[#5b4618]/20 text-[#d9a928]"
+                                : "border-[#292929] bg-[#0d0d0e] text-slate-500 hover:text-slate-300"
                                 }`}
                         >
                             <SlidersHorizontal size={14} />
@@ -277,8 +321,8 @@ export default function Users() {
                                                 setIsFilterOpen(false);
                                             }}
                                             className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs transition ${statusFilter === value
-                                                    ? "bg-[#5b4618]/20 text-[#d9a928]"
-                                                    : "text-slate-400 hover:bg-white/5 hover:text-white"
+                                                ? "bg-[#5b4618]/20 text-[#d9a928]"
+                                                : "text-slate-400 hover:bg-white/5 hover:text-white"
                                                 }`}
                                         >
                                             <span>{label}</span>
@@ -307,28 +351,32 @@ export default function Users() {
 
             {/* Table */}
             <div className="mt-5 overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
-                {paginatedUsers.length > 0 ? (
+                {loading ? (
+                    <div className="flex min-h-[280px] items-center justify-center">
+                        <p className="text-sm text-slate-400">
+                            Loading users...
+                        </p>
+                    </div>
+                ) : error ? (
+                    <div className="flex min-h-[280px] items-center justify-center">
+                        <p className="text-sm text-red-400">
+                            {error}
+                        </p>
+                    </div>
+                ) : users.length > 0 ? (
                     <UserTable
-                        users={paginatedUsers}
+                        users={users}
                         onView={handleView}
                         onEdit={openEditForm}
                         onToggleStatus={handleToggleStatus}
+                        onManageRole={openManageRole}
+                        onRemoveRole={handleRemoveRole}
+                        canManageRole={canManageRole}
                     />
                 ) : (
-                    <div className="flex min-h-[280px] flex-col items-center justify-center px-6 text-center">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#292929] bg-[#111113]">
-                            <UsersRound
-                                size={20}
-                                className="text-slate-600"
-                            />
-                        </div>
-
-                        <p className="mt-4 text-sm font-medium text-slate-400">
+                    <div className="flex min-h-[280px] items-center justify-center">
+                        <p className="text-sm text-slate-400">
                             No users found
-                        </p>
-
-                        <p className="mt-1 text-xs text-slate-600">
-                            Try adjusting your search or filter.
                         </p>
                     </div>
                 )}
@@ -354,11 +402,27 @@ export default function Users() {
                 <UserForm
                     mode={formMode}
                     user={selectedUser}
-                    roles={roleOptions}
+                    roles={roles}
                     canManageRole={canManageRole}
                     onSubmit={handleSubmit}
                     onCancel={() => setIsFormOpen(false)}
                 />
+            </Modal>
+
+            {/* Manage Role Modal */}
+            <Modal
+                open={isRoleFormOpen}
+                onClose={() => setIsRoleFormOpen(false)}
+                title="Manage User Role"
+            >
+                {selectedUser && (
+                    <UserManageRoleForm
+                        user={selectedUser}
+                        roles={roles}
+                        onSubmit={handleManageRoleSubmit}
+                        onCancel={() => setIsRoleFormOpen(false)}
+                    />
+                )}
             </Modal>
 
             {/* View Modal */}
@@ -432,6 +496,14 @@ export default function Users() {
                     </div>
                 )}
             </Modal>
+            <DialogBox
+                isOpen={dialog.isOpen}
+                title={dialog.title}
+                message={dialog.message}
+                type={dialog.type}
+                onConfirm={dialog.onConfirm}
+                onCancel={dialog.onCancel}
+            />
         </div>
     );
 }

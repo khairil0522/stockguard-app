@@ -9,7 +9,7 @@ export default function RoleForm({
     const isEdit = mode === "edit";
     const isSystemRole = role?.is_system === true;
 
-    const isReadOnly = isEdit && isSystemRole;
+    const isReadOnly = mode === "view" || isSystemRole;
 
     const [form, setForm] = useState({
         name: "",
@@ -44,13 +44,16 @@ export default function RoleForm({
     const handleSubmit = (event) => {
         event.preventDefault();
 
-        // System role tidak boleh diubah dari frontend.
-        if (isReadOnly) {
+        if (isReadOnly) return;
+
+        const name = form.name.trim();
+
+        if (!name) {
             return;
         }
 
         onSubmit({
-            name: form.name.trim(),
+            name,
             description: form.description.trim(),
         });
     };

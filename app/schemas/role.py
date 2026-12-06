@@ -1,4 +1,5 @@
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -20,3 +21,16 @@ class RoleRead(BaseModel):
     is_system: bool
 
     model_config = ConfigDict(from_attributes=True)
+
+class RoleListResponse(BaseModel):
+    items: list[RoleRead]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
+
+class RoleLOVResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
+    id: UUID
+    name: str

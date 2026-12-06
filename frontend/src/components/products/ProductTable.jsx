@@ -1,7 +1,7 @@
 import ActionButton from "../common/ActionButton";
+import { formatCurrency } from "../../utils/formatters";
 
-const ProductTable = ({ products = [], onView, onEdit, onDelete }) => {
-
+const ProductTable = ({ products = [], onView, onEdit, onDelete, onReactivate }) => {
     return (
         <div className="overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
 
@@ -16,6 +16,10 @@ const ProductTable = ({ products = [], onView, onEdit, onDelete }) => {
 
                             <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-slate-300">
                                 SKU
+                            </th>
+
+                            <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-slate-300">
+                                Unit Price
                             </th>
 
                             <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-slate-300">
@@ -39,32 +43,30 @@ const ProductTable = ({ products = [], onView, onEdit, onDelete }) => {
                                     key={product.id}
                                     className="border-b border-[#292929]"
                                 >
-                                    <td className="px-5 py-4">
-                                        <p className="font-medium text-white">
-                                            {product.name}
-                                        </p>
-
-                                        <p className="mt-1 text-xs text-slate-500">
-                                            {product.category}
-                                        </p>
+                                    <td className="px-5 py-4 text-sm text-white">
+                                        {product.name}
                                     </td>
 
                                     <td className="px-5 py-4 text-sm text-slate-400">
                                         {product.sku}
                                     </td>
 
+                                    <td className="px-5 py-4 text-sm text-slate-400">
+                                        {formatCurrency(product.unit_price, "IDR")}
+                                    </td>
+
                                     <td className="px-5 py-4 text-sm text-white">
-                                        {product.stock}
+                                        {product.min_stock}
                                     </td>
 
                                     <td className="px-5 py-4">
                                         <span
-                                            className={`rounded-full px-3 py-1 text-xs font-medium ${product.status === "Active"
+                                            className={`rounded-full px-3 py-1 text-xs font-medium ${product.is_active
                                                 ? "bg-emerald-500/10 text-emerald-400"
                                                 : "bg-slate-500/10 text-slate-400"
                                                 }`}
                                         >
-                                            {product.status}
+                                            {product.is_active ? "Active" : "Inactive"}
                                         </span>
                                     </td>
 
@@ -81,12 +83,19 @@ const ProductTable = ({ products = [], onView, onEdit, onDelete }) => {
                                                 label="Edit"
                                                 onClick={() => onEdit?.(product)}
                                             />
-
-                                            <ActionButton
-                                                type="delete"
-                                                label="Delete"
-                                                onClick={() => onDelete?.(product)}
-                                            />
+                                            {product.is_active ? (
+                                                <ActionButton
+                                                    type="delete"
+                                                    label="Delete"
+                                                    onClick={() => onDelete?.(product)}
+                                                />
+                                            ) : (
+                                                <ActionButton
+                                                    type="reactivate"
+                                                    label="Reactivate"
+                                                    onClick={() => onReactivate?.(product)}
+                                                />
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
@@ -128,35 +137,23 @@ const ProductTable = ({ products = [], onView, onEdit, onDelete }) => {
                                 </div>
 
                                 <span
-                                    className={`rounded-full px-3 py-1 text-xs font-medium ${product.status === "Active"
-                                            ? "bg-emerald-500/10 text-emerald-400"
-                                            : "bg-slate-500/10 text-slate-400"
+                                    className={`rounded-full px-3 py-1 text-xs font-medium ${product.is_active
+                                        ? "bg-emerald-500/10 text-emerald-400"
+                                        : "bg-slate-500/10 text-slate-400"
                                         }`}
                                 >
-                                    {product.status}
+                                    {product.is_active ? "Active" : "Inactive"}
                                 </span>
                             </div>
 
-                            <div className="mt-4 grid grid-cols-2 gap-3">
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Category
-                                    </p>
+                            <div className="mt-4">
+                                <p className="text-xs text-slate-500">
+                                    Minimum Stock
+                                </p>
 
-                                    <p className="mt-1 text-sm text-slate-300">
-                                        {product.category}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Stock
-                                    </p>
-
-                                    <p className="mt-1 text-sm text-white">
-                                        {product.stock}
-                                    </p>
-                                </div>
+                                <p className="mt-1 text-sm text-white">
+                                    {product.min_stock}
+                                </p>
                             </div>
 
                             <div className="mt-4 flex gap-2">
@@ -172,11 +169,19 @@ const ProductTable = ({ products = [], onView, onEdit, onDelete }) => {
                                     onClick={() => onEdit?.(product)}
                                 />
 
-                                <ActionButton
-                                    type="delete"
-                                    label="Delete"
-                                    onClick={() => onDelete?.(product)}
-                                />
+                                {product.is_active ? (
+                                    <ActionButton
+                                        type="delete"
+                                        label="Delete"
+                                        onClick={() => onDelete?.(product)}
+                                    />
+                                ) : (
+                                    <ActionButton
+                                        type="reactivate"
+                                        label="Reactivate"
+                                        onClick={() => onReactivate?.(product)}
+                                    />
+                                )}
                             </div>
                         </div>
                     ))

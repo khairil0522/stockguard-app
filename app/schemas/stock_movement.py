@@ -53,3 +53,9 @@ class StockMovementPaginationRead(BaseModel):
     limit: int
     total: int
     total_pages: int
+
+class StockMovementRecentRead(BaseModel):
+    movement_type: str
+    quantity: int
+    reason: str | None
+    created_at: datetime

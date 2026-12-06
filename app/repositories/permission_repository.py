@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.permissions import Permission
@@ -8,11 +8,58 @@ from app.models.permissions import Permission
 
 class PermissionRepository:
 
-    async def get_all(self, db: AsyncSession) -> list[Permission]:
-
-        result = await db.execute(
-            select(Permission)
+    async def count_all(self, db: AsyncSession, search: str | None = None, module: str | None = None):
+        query = (
+            select(func.count(Permission.id))
         )
+
+        if search:
+            keyword = f"%{search}%"
+
+            query = query.where(
+                or_(
+                    Permission.name.ilike(keyword),
+                    Permission.description.ilike(keyword)
+                )
+            )
+
+        if module:
+            query = query.where(
+                Permission.code.ilike(f"{module}.%")
+            )
+
+        result = await db.execute(query)
+
+        return result.scalar_one()
+
+
+    async def get_all(self, db: AsyncSession, page: int, limit: int, search: str, module: str) -> list[Permission]:
+
+        query = select(Permission)
+
+        if search:
+            search_pattern = f"%{search}%"
+
+            query = query.where(
+                or_(
+                    Permission.name.ilike(search_pattern),
+                    Permission.description.ilike(search_pattern),
+                )
+            )
+
+        if module:
+            query = query.where(
+                Permission.code.ilike(f"{module}.%")
+            )
+
+        query = (
+            query
+            .order_by(Permission.name.asc())
+            .offset((page - 1) * limit)
+            .limit(limit)
+        )
+
+        result = await db.execute(query)
 
         return result.scalars().all()
 
@@ -45,5 +92,9 @@ class PermissionRepository:
 
         return result.scalars().all()
 
+    async def delete(self, db: AsyncSession, permission: Permission):
+        await db.delete(permission)
+        
+        await db.flush()
 
 permission_repository = PermissionRepository()

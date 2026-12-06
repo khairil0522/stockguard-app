@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import InventoryTable from "../components/inventory/InventoryTable";
 import InventoryDetail from "../components/inventory/InventoryDetail";
 import Pagination from "../components/common/Pagination";
 import Modal from "../components/common/Modal";
+import { fetchInventory, fetchInventoryDetail } from "../services/inventoryService";
 
 const Inventory = () => {
     const [search, setSearch] = useState("");
@@ -12,190 +13,13 @@ const Inventory = () => {
     const [selectedInventory, setSelectedInventory] = useState(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
     const [currentPage, setCurrentPage] = useState(1); //pagination
+    const [inventory, setInventory] = useState([]);
+    const [totalPages, setTotalPages] = useState(1);
 
-    const inventory = [
-        {
-            name: "Logitech MX Master 3S",
-            on_hand: 42,
-            available: 37,
-        },
-        {
-            name: "Keychron K8 Pro",
-            on_hand: 27,
-            available: 23,
-        },
-        {
-            name: "Anker 565 USB-C Hub",
-            on_hand: 18,
-            available: 15,
-        },
-        {
-            name: "Samsung T7 Shield 1TB",
-            on_hand: 31,
-            available: 26,
-        },
-        {
-            name: "Kingston DataTraveler 128GB",
-            on_hand: 76,
-            available: 68,
-        },
-        {
-            name: "WD Blue SN580 1TB",
-            on_hand: 14,
-            available: 10,
-        },
-        {
-            name: "Corsair Vengeance 16GB DDR5",
-            on_hand: 23,
-            available: 19,
-        },
-        {
-            name: "ASUS Prime B650M-A",
-            on_hand: 9,
-            available: 7,
-        },
-        {
-            name: "AMD Ryzen 5 7600",
-            on_hand: 12,
-            available: 9,
-        },
-        {
-            name: "Intel Core i5-14400F",
-            on_hand: 8,
-            available: 5,
-        },
-        {
-            name: "AOC 24G2SP 24-inch",
-            on_hand: 16,
-            available: 13,
-        },
-        {
-            name: "LG UltraGear 27GR75Q",
-            on_hand: 7,
-            available: 4,
-        },
-        {
-            name: "Dell P2422H",
-            on_hand: 11,
-            available: 8,
-        },
-        {
-            name: "Epson L3250",
-            on_hand: 5,
-            available: 3,
-        },
-        {
-            name: "Canon PIXMA G3730",
-            on_hand: 4,
-            available: 2,
-        },
-        {
-            name: "Brother HL-L3240CDW",
-            on_hand: 0,
-            available: 0,
-        },
-        {
-            name: "TP-Link Archer AX23",
-            on_hand: 19,
-            available: 15,
-        },
-        {
-            name: "Ubiquiti UniFi U6 Lite",
-            on_hand: 6,
-            available: 4,
-        },
-        {
-            name: "MikroTik hAP ax2",
-            on_hand: 13,
-            available: 10,
-        },
-        {
-            name: "APC Back-UPS 650VA",
-            on_hand: 10,
-            available: 8,
-        },
-        {
-            name: "Belkin Surge Protector 6-Port",
-            on_hand: 28,
-            available: 24,
-        },
-        {
-            name: "UGREEN 100W GaN Charger",
-            on_hand: 35,
-            available: 30,
-        },
-        {
-            name: "Baseus 100W USB-C Cable",
-            on_hand: 64,
-            available: 56,
-        },
-        {
-            name: "Vention HDMI 2.1 Cable 2M",
-            on_hand: 47,
-            available: 41,
-        },
-        {
-            name: "Belkin USB-C to Lightning Cable",
-            on_hand: 21,
-            available: 17,
-        },
-        {
-            name: "JBL Tune 770NC",
-            on_hand: 17,
-            available: 13,
-        },
-        {
-            name: "Sony WH-CH520",
-            on_hand: 25,
-            available: 21,
-        },
-        {
-            name: "Razer BlackShark V2 X",
-            on_hand: 9,
-            available: 6,
-        },
-        {
-            name: "SteelSeries QcK Large",
-            on_hand: 32,
-            available: 27,
-        },
-        {
-            name: "Logitech C920 HD Pro",
-            on_hand: 0,
-            available: 0,
-        },
-    ];
+    const handleView = async (inv) => {
+        const detail = await fetchInventoryDetail(inv.product_id);
 
-    const filteredInventory = inventory.filter((inv) => {
-        const keyword = search.toLowerCase().trim();
-
-        const matchesSearch =
-            !keyword ||
-            inv.name.toLowerCase().includes(keyword) ||
-            String(inv.on_hand).includes(keyword) ||
-            String(inv.available).includes(keyword);
-
-        const matchesStatus =
-            filterStatus === "all" ||
-            (filterStatus === "empty" && inv.available === 0) ||
-            (filterStatus === "available" && inv.available > 0);
-
-        return matchesSearch && matchesStatus;
-    });
-
-    const itemsPerPage = 5;
-
-    const totalPages = Math.ceil(
-        filteredInventory.length / itemsPerPage
-    );
-
-    const paginatedInventory = filteredInventory.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
-
-    const handleView = (inv) => {
-        setSelectedInventory(inv);
+        setSelectedInventory(detail);
         setIsDetailOpen(true);
     };
 
@@ -209,6 +33,22 @@ const Inventory = () => {
         setCurrentPage(1);
         setIsFilterOpen(false);
     };
+
+    useEffect(() => {
+        const loadInventory = async () => {
+            const response = await fetchInventory(
+                currentPage,
+                5,
+                search,
+                filterStatus
+            );
+
+            setInventory(response.items);
+            setTotalPages(response.total_pages);
+        };
+
+        loadInventory();
+    }, [currentPage, search, filterStatus]);
 
     return (
         <>
@@ -313,7 +153,7 @@ const Inventory = () => {
                 <div className="mt-5">
                     <div className="overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
                         <InventoryTable
-                            inventory={paginatedInventory}
+                            inventory={inventory}
                             onView={handleView}
                         />
                     </div>

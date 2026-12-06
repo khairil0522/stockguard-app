@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Eye, EyeOff, LockKeyhole, LogIn, User } from "lucide-react";
 import logo from "../assets/stockguard-logo.png";
 import loginIllustration from "../assets/login-illustration.webp";
+import DialogBox from "../components/common/DialogBox";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext"
 
@@ -15,21 +16,50 @@ const Login = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
+  const [dialog, setDialog] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "info",
+    onConfirm: null,
+    onCancel: null,
+  });
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    const result = await login(username, password);
+    try {
+      const result = await login(username, password);
 
-    if (result) {
-      const from = location.state?.from?.pathname || "/dashboard";
+      if (result) {
+        const from = location.state?.from?.pathname || "/dashboard";
+        navigate(from, { replace: true });
+      } else {
+        setDialog({
+          isOpen: true,
+          title: "Login Failed",
+          message: messageRandom,
+          type: "warning",
+        });
+      }
+    } catch (error) {
+      console.error("Failed to login:", error);
 
-      navigate(from, { replace: true });
+      setDialog({
+        isOpen: true,
+        title: "Login Error",
+        message:
+          error.response?.data?.detail ||
+          "Unable to connect to the server. Please try again.",
+        type: "error",
+      });
     }
   };
 
+
   return (
     <div className="h-screen overflow-hidden bg-[#080808] text-white">
-    <div className="flex h-full">
+      <div className="flex h-full">
 
         {/* Left - Branding */}
         <div className="relative hidden w-1/2 overflow-hidden lg:flex">
@@ -181,6 +211,23 @@ const Login = () => {
         </div>
 
       </div>
+      {/* Dialog */}
+      <DialogBox
+        isOpen={dialog.isOpen}
+        title={dialog.title}
+        message={dialog.message}
+        type={dialog.type}
+        onConfirm={
+          dialog.onConfirm ??
+          (() => {
+            setDialog((prev) => ({
+              ...prev,
+              isOpen: false,
+            }));
+          })
+        }
+        onCancel={dialog.onCancel}
+      />
     </div>
   );
 };

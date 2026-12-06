@@ -10,6 +10,7 @@ from app.errors.auth import PermissionNotFoundError
 from app.models.users import User
 from app.schemas.role_permission import (
     RolePermissionAssign,
+    RolePermissionListResponse,
     RolePermissionRead,
     RolePermissionRemove,
 )
@@ -18,6 +19,27 @@ from app.services.role_permission_service import rolepermission_service
 router = APIRouter(prefix="/roles", tags=["RolePermissions"])
 DB_DEPENDENCY = Depends(get_db)
 
+
+@router.get(
+    "/access-permission",
+    response_model=RolePermissionListResponse,
+    dependencies=[Depends(require_permission("permission.read"))],
+    status_code=status.HTTP_200_OK,
+)
+async def get_roles_with_permission_count(
+    page: int = 1,
+    limit: int = 10,
+    search: str | None = None,
+    type: str | None = None,
+    db: AsyncSession = DB_DEPENDENCY,
+):
+    return await rolepermission_service.get_roles_with_permission_count(
+        db=db,
+        page=page,
+        limit=limit,
+        search=search,
+        type=type,
+    )
 
 @router.get(
     "/{role_id}/permissions",

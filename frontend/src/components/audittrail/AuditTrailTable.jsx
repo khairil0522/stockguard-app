@@ -1,4 +1,5 @@
 import ActionButton from "../common/ActionButton";
+import { formatDateID } from "../../utils/formatters";
 
 const AuditTrailTable = ({
     logs = [],
@@ -26,7 +27,7 @@ const AuditTrailTable = ({
             return "SYSTEM";
         }
 
-        return log.user_name || "User";
+        return "User";
     };
 
     return (
@@ -119,7 +120,7 @@ const AuditTrailTable = ({
                                     {/* Date */}
                                     <td className="px-5 py-4">
                                         <p className="text-sm text-slate-400">
-                                            {log.date}
+                                            {formatDateID(log.created_at)}
                                         </p>
                                     </td>
 
@@ -207,7 +208,7 @@ const AuditTrailTable = ({
                                     </p>
 
                                     <p className="mt-1 text-sm text-slate-400">
-                                        {log.date}
+                                        {formatDateID(log.created_at)}
                                     </p>
                                 </div>
 

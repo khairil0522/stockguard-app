@@ -12,6 +12,8 @@ export default function RolePermissionForm({
     permissions = [],
     onSubmit,
     onCancel,
+    isSaving = false,
+    saveError = "",
 }) {
     const [items, setItems] = useState([]);
     const [selectedAvailable, setSelectedAvailable] = useState([]);
@@ -89,9 +91,9 @@ export default function RolePermissionForm({
             prev.map((permission) =>
                 selectedAvailable.includes(permission.permission_id)
                     ? {
-                          ...permission,
-                          assigned: true,
-                      }
+                        ...permission,
+                        assigned: true,
+                    }
                     : permission
             )
         );
@@ -119,9 +121,9 @@ export default function RolePermissionForm({
             prev.map((permission) =>
                 selectedAssigned.includes(permission.permission_id)
                     ? {
-                          ...permission,
-                          assigned: false,
-                      }
+                        ...permission,
+                        assigned: false,
+                    }
                     : permission
             )
         );
@@ -231,11 +233,10 @@ export default function RolePermissionForm({
                                 return (
                                     <label
                                         key={permission.permission_id}
-                                        className={`${listItemClass} ${
-                                            selected
-                                                ? "border-[#5b4618] bg-[#5b4618]/10"
-                                                : ""
-                                        }`}
+                                        className={`${listItemClass} ${selected
+                                            ? "border-[#5b4618] bg-[#5b4618]/10"
+                                            : ""
+                                            }`}
                                     >
                                         <input
                                             type="checkbox"
@@ -246,7 +247,28 @@ export default function RolePermissionForm({
                                                     "available"
                                                 )
                                             }
-                                            className="h-4 w-4 accent-[#d9a928]"
+                                            className={`
+                                                appearance-none
+                                                w-5 h-5 shrink-0
+                                                rounded-md
+                                                border
+                                                cursor-pointer
+                                                transition-all duration-200 ease-in-out
+                                                ${
+                                                    selected
+                                                        ? permission.assigned
+                                                            ? "bg-rose-500/80 border-rose-400"
+                                                            : "bg-emerald-500/80 border-emerald-400"
+                                                        : "bg-slate-900 border-slate-600 hover:border-slate-400"
+                                                }
+                                                focus-visible:outline-none
+                                                focus-visible:ring-2
+                                                ${
+                                                    permission.assigned
+                                                        ? "focus-visible:ring-rose-500/30"
+                                                        : "focus-visible:ring-emerald-500/30"
+                                                }
+                                            `}
                                         />
 
                                         <span className="min-w-0 flex-1">
@@ -366,11 +388,10 @@ export default function RolePermissionForm({
                                 return (
                                     <label
                                         key={permission.permission_id}
-                                        className={`${listItemClass} ${
-                                            selected
-                                                ? "border-[#5b4618] bg-[#5b4618]/10"
-                                                : ""
-                                        }`}
+                                        className={`${listItemClass} ${selected
+                                            ? "border-[#5b4618] bg-[#5b4618]/10"
+                                            : ""
+                                            }`}
                                     >
                                         <input
                                             type="checkbox"
@@ -381,7 +402,28 @@ export default function RolePermissionForm({
                                                     "assigned"
                                                 )
                                             }
-                                            className="h-4 w-4 accent-[#d9a928]"
+                                            className={`
+                                                appearance-none
+                                                w-5 h-5 shrink-0
+                                                rounded-md
+                                                border
+                                                cursor-pointer
+                                                transition-all duration-200 ease-in-out
+                                                ${
+                                                    selected
+                                                        ? permission.assigned
+                                                            ? "bg-rose-500/80 border-rose-400"
+                                                            : "bg-emerald-500/80 border-emerald-400"
+                                                        : "bg-slate-900 border-slate-600 hover:border-slate-400"
+                                                }
+                                                focus-visible:outline-none
+                                                focus-visible:ring-2
+                                                ${
+                                                    permission.assigned
+                                                        ? "focus-visible:ring-rose-500/30"
+                                                        : "focus-visible:ring-emerald-500/30"
+                                                }
+                                            `}
                                         />
 
                                         <span className="min-w-0 flex-1">
@@ -436,11 +478,17 @@ export default function RolePermissionForm({
 
                 <button
                     type="submit"
-                    className="rounded-lg bg-[#d9a928] px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-[#e5ba3c]"
+                    disabled={isSaving}
+                    className="rounded-lg bg-[#d9a928] px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-[#e5ba3c] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    Save Permissions
+                    {isSaving ? "Saving..." : "Save Permissions"}
                 </button>
             </div>
+            {saveError && (
+                <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+                    {saveError}
+                </p>
+            )}
         </form>
     );
 }

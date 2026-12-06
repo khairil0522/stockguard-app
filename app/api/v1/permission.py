@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -8,6 +9,7 @@ from app.dependencies.auth import require_permission
 from app.errors.auth import PermissionAlreadyError, PermissionNotFoundError
 from app.schemas.permission import (
     PermissionCreate,
+    PermissionListResponse,
     PermissionRead,
     PermissionUpdate,
 )
@@ -22,17 +24,25 @@ DEPENDENCY_DB = Depends(get_db)
 
 
 @router.get(
-    "/",
-    response_model=list[PermissionRead],
+    "",
+    response_model=PermissionListResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[
-        Depends(require_permission("permission.read"))
-    ],
+    dependencies=[Depends(require_permission("permission.read"))],
 )
 async def get_permissions(
-    db: AsyncSession = DEPENDENCY_DB,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=100),
+    search: str | None = None,
+    module: str | None = None,
 ):
-    return await permission_service.get_all(db)
+    return await permission_service.get_all(
+        db,
+        page=page,
+        limit=limit,
+        search=search,
+        module=module,
+    )
 
 
 @router.get(
@@ -104,6 +114,26 @@ async def update_permission(
             permission_id,
             payload,
         )
+
+    except PermissionNotFoundError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+        )
+
+@router.delete(
+    "/{permission_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(require_permission("permission.manage"))
+    ],
+)
+async def delete_permission(
+    permission_id: UUID,
+    db: AsyncSession = DEPENDENCY_DB,
+):
+    try:
+        await permission_service.delete(db, permission_id)
 
     except PermissionNotFoundError as exc:
         raise HTTPException(

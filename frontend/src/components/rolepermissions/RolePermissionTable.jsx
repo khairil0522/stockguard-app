@@ -57,7 +57,7 @@ export default function RolePermissionTable({
                             {/* Permission Count */}
                             <td className="px-5 py-4">
                                 <span className="inline-flex items-center rounded-md border border-[#5b4618] bg-[#5b4618]/20 px-2.5 py-1 text-[11px] font-medium text-[#d9a928]">
-                                    {role.permission_count ?? 0} Permissions
+                                    {role.permissions ?? 0} Permissions
                                 </span>
                             </td>
 

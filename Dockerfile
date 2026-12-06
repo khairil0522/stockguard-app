@@ -8,6 +8,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# Validate Python syntax during build
+RUN python -m compileall -q app
+
 ENV PYTHONUNBUFFERED=1
 
 EXPOSE 8000

@@ -12,11 +12,16 @@ class AuditLogRead(BaseModel):
     action: str
     entity_type: str
     entity_id: UUID | None
+    created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 
 class AuditLogResponse(BaseModel):
     logs: list[AuditLogRead]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
     message: str
 
 class AuditLogDetailResponse(BaseModel):
@@ -27,6 +32,8 @@ class AuditLogDetailResponse(BaseModel):
     action: str
     entity_type: str
     entity_id: UUID | None
+    description: str | None
+    severity: str
     event_metadata: dict | None
     created_at: datetime
 
