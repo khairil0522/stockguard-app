@@ -14,6 +14,7 @@ class UserRead(BaseModel):
     full_name : str
     roles : list[UserRoleRead]
     is_active : bool
+    is_block : bool
 
 
 class UserDetailRead(BaseModel):
@@ -41,6 +42,7 @@ class UserUpdate(BaseModel):
     phone_number: str | None = None
     address: str | None = None
     company_name: str | None = None
+    password: str | None = None
 
 
 class UserRoleUpdate(BaseModel):

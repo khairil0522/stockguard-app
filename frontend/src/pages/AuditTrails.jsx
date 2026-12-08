@@ -18,6 +18,7 @@ export default function AuditTrails() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const [logs, setLogs] = useState([]);
+  const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(false);
 
@@ -40,6 +41,7 @@ export default function AuditTrails() {
 
         setLogs(data.logs);
         setTotalPages(data.total_pages);
+        setTotal(data.total);
       } finally {
         setLoading(false);
       }
@@ -179,6 +181,7 @@ export default function AuditTrails() {
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
+            total={total}
             onPageChange={setCurrentPage}
           />
         </div>

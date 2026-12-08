@@ -97,4 +97,18 @@ class PermissionRepository:
         
         await db.flush()
 
+
+    async def get_modules(self, db: AsyncSession) -> list[str]:
+        module_expr = func.split_part(Permission.code, ".", 1)
+
+        query = (
+            select(module_expr)
+            .distinct()
+            .order_by(module_expr.asc())
+        )
+
+        result = await db.execute(query)
+
+        return result.scalars().all()
+
 permission_repository = PermissionRepository()

@@ -45,11 +45,57 @@ class WorkspaceSettingService:
 
         return setting
 
+
     async def update(self, db: AsyncSession, data: dict) -> WorkspaceSetting:
+        try:
+            setting = await self.get(db)
 
-        setting = await self.get(db)
+            setting = await workspace_setting_repository.update(
+                db,
+                setting,
+                data,
+            )
 
-        return await workspace_setting_repository.update(db, setting, data)
+            await db.commit()
+            await db.refresh(
+                setting,
+                attribute_names=[
+                    "id",
+                    "workspace_name",
+                    "contact_email",
+                    "timezone",
+                    "language",
+                    "date_format",
+                    "currency",
+                    "default_warehouse_id",
+                    "sku_prefix",
+                    "low_stock_threshold",
+                    "prevent_negative_stock",
+                    "track_stock_movement",
+                    "reservation_expiry_minutes",
+                    "release_stock_on_cancel",
+                    "low_stock_alerts",
+                    "booking_updates",
+                    "stock_adjustment_summary",
+                    "security_alerts",
+                    "alert_delivery",
+                    "default_role_id",
+                    "session_timeout_minutes",
+                    "require_two_step_verification",
+                    "record_permission_changes",
+                    "activity_log_retention_days",
+                    "default_landing_page",
+                    "show_demo_data",
+                    "created_at",
+                    "updated_at",
+                ],
+            )
+
+            return setting
+
+        except Exception:
+            await db.rollback()
+            raise
 
 
 workspace_setting_service = WorkspaceSettingService()

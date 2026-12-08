@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Search, SlidersHorizontal } from "lucide-react";
 
 import Modal from "../components/common/Modal";
@@ -7,12 +7,14 @@ import Pagination from "../components/common/Pagination";
 
 import PermissionTable from "../components/permissions/PermissionTable";
 import PermissionForm from "../components/permissions/PermissionForm";
-import { fetchPermissions, fetchPermissionDetail, createPermission, updatePermission, deletePermission } from "../services/permissionService";
+import { fetchPermissions, fetchPermissionDetail, fetchPermissionModules, createPermission, updatePermission, deletePermission } from "../services/permissionService";
 
 export default function Permissions() {
     const [permissions, setPermissions] = useState([]);
+    const [modules, setModules] = useState([]);
     const [totalPages, setTotalPages] = useState(0);
     const [loading, setLoading] = useState(false);
+    const [total, setTotal] = useState(0);
     const [reload, setReload] = useState(0);
 
     const [dialog, setDialog] = useState({
@@ -46,16 +48,6 @@ export default function Permissions() {
         };
     };
 
-    const modules = useMemo(() => {
-        return [
-            ...new Set(
-                permissions
-                    .map((permission) => parsePermissionCode(permission.code).module)
-                    .filter(Boolean)
-            ),
-        ];
-    }, [permissions]);
-
     useEffect(() => {
         const loadPermissions = async () => {
             setLoading(true);
@@ -80,6 +72,19 @@ export default function Permissions() {
 
         loadPermissions();
     }, [currentPage, search, moduleFilter, reload]);
+
+    useEffect(() => {
+        const loadModules = async () => {
+            try {
+                const data = await fetchPermissionModules();
+                setModules(data);
+            } catch (error) {
+                console.error("Failed to fetch permission modules:", error);
+            }
+        };
+
+        loadModules();
+    }, []);
 
     const openCreateModal = () => {
         setSelectedPermission(null);
@@ -375,6 +380,7 @@ export default function Permissions() {
                     <Pagination
                         currentPage={currentPage}
                         totalPages={totalPages}
+                        total={total}
                         onPageChange={setCurrentPage}
                     />
                 </div>

@@ -66,7 +66,7 @@ export default function RoleForm({
 
     return (
         <form onSubmit={handleSubmit}>
-            <div className="space-y-5 p-6">
+            <div className="space-y-5 p-4 sm:p-6">
 
                 {/* Protected Notice */}
                 {isReadOnly && (
@@ -126,11 +126,11 @@ export default function RoleForm({
 
             </div>
 
-            <div className="flex justify-end gap-3 border-t border-[#292929] px-6 py-4">
+            <div className="flex flex-col-reverse gap-2 border-t border-[#292929] px-4 py-4 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:border-[#5b4618] hover:text-white"
+                    className="w-full rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:border-[#5b4618] hover:text-white sm:w-auto"
                 >
                     {isReadOnly ? "Close" : "Cancel"}
                 </button>
@@ -138,7 +138,7 @@ export default function RoleForm({
                 {!isReadOnly && (
                     <button
                         type="submit"
-                        className="rounded-lg bg-[#d9a928] px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-[#e5ba3c]"
+                        className="w-full rounded-lg bg-[#d9a928] px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-[#e5ba3c] sm:w-auto"
                     >
                         {isEdit ? "Save Changes" : "Create Role"}
                     </button>

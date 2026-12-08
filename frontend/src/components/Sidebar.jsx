@@ -1,26 +1,27 @@
 import { useEffect, useState } from "react";
-import {
-  LayoutDashboard,
-  Package,
-  Boxes,
-  ArrowLeftRight,
-  CalendarDays,
-  Users,
-  UserRound,
-  Shield,
-  ShieldCheck,
-  KeyRound,
-  FileText,
-  Settings,
-  X,
-  ChevronDown,
-} from "lucide-react";
+import { LayoutDashboard, Package, Boxes, ArrowLeftRight, CalendarDays, Users, UserRound, Shield, ShieldCheck, KeyRound, FileText, Settings, X, ChevronDown } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import logo from "../assets/stockguard-logo.svg";
+import { useAuth } from "../context/AuthContext";
 
 export default function Sidebar({ isOpen = false, onClose }) {
   const location = useLocation();
+  const { hasRole, hasPermission } = useAuth();
+  const isSuperadmin = hasRole("SUPERADMIN")
+  const isAdmin = hasRole("ADMIN")
+
+  const canViewUsers =
+    (isAdmin || isSuperadmin) && hasPermission("user.read");
+
+  const canViewRoles =
+    isSuperadmin && hasPermission("role.read");
+
+  const canViewPermissions =
+    isSuperadmin && hasPermission("permission.read");
+
+  const canManageRolePermissions =
+    isSuperadmin && hasPermission("role.manage");
 
   const accessPaths = [
     "/users",
@@ -46,51 +47,77 @@ export default function Sidebar({ isOpen = false, onClose }) {
       label: "Dashboard",
       path: "/dashboard",
       icon: LayoutDashboard,
+      permission: ["dashboard.customer", "dashboard.read"],
+      anyPermission: true,
     },
     {
       label: "Products",
       path: "/products",
       icon: Package,
+      permission: ["product.read"],
     },
     {
       label: "Inventory",
       path: "/inventory",
       icon: Boxes,
+      permission: ["inventory.read"],
     },
     {
       label: "Stock Movement",
       path: "/stock-movement",
       icon: ArrowLeftRight,
+      permission: ["stock.history.read"],
     },
     {
       label: "Booking",
       path: "/bookings",
       icon: CalendarDays,
+      permission: ["booking.read"],
     },
   ];
 
   const accessItems = [
-    {
-      label: "Users",
-      path: "/users",
-      icon: UserRound,
-    },
-    {
-      label: "Roles",
-      path: "/roles",
-      icon: Shield,
-    },
-    {
-      label: "Permissions",
-      path: "/permissions",
-      icon: KeyRound,
-    },
-    {
-      label: "Role Permissions",
-      path: "/role-permissions",
-      icon: ShieldCheck,
-    },
+    ...(canViewUsers
+      ? [{
+        label: "Users",
+        path: "/users",
+        icon: UserRound,
+      }]
+      : []),
+
+    ...(canViewRoles
+      ? [{
+        label: "Roles",
+        path: "/roles",
+        icon: Shield,
+      }]
+      : []),
+
+    ...(canViewPermissions
+      ? [{
+        label: "Permissions",
+        path: "/permissions",
+        icon: KeyRound,
+      }]
+      : []),
+
+    ...(canManageRolePermissions
+      ? [{
+        label: "Role Permissions",
+        path: "/role-permissions",
+        icon: ShieldCheck,
+      }]
+      : []),
   ];
+
+  const visibleMenuItems = menuItems.filter((item) =>
+    item.anyPermission
+      ? item.permission.some(hasPermission)
+      : item.permission.every(hasPermission)
+  );
+
+  const visibleAccessItems = accessItems;
+  const showAccessMenu = visibleAccessItems.length > 0;
 
   return (
     <>
@@ -148,7 +175,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
         {/* Menu */}
         <nav className="relative z-10 flex flex-1 flex-col gap-2 px-4 py-6">
           {/* Main Menu */}
-          {menuItems.map((item) => {
+          {visibleMenuItems.map((item) => {
             const Icon = item.icon;
 
             return (
@@ -160,10 +187,9 @@ export default function Sidebar({ isOpen = false, onClose }) {
                   `
                   flex items-center gap-3 rounded-lg px-4 py-3
                   text-sm font-medium transition
-                  ${
-                    isActive
-                      ? "bg-[#5b4618] text-white"
-                      : "text-slate-400 hover:bg-white/5 hover:text-white"
+                  ${isActive
+                    ? "bg-[#5b4618] text-white"
+                    : "text-slate-400 hover:bg-white/5 hover:text-white"
                   }
                   `
                 }
@@ -175,105 +201,106 @@ export default function Sidebar({ isOpen = false, onClose }) {
           })}
 
           {/* Users & Access */}
-          <div>
-            <button
-              type="button"
-              onClick={() => setAccessOpen((prev) => !prev)}
-              className={`
+          {showAccessMenu && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setAccessOpen((prev) => !prev)}
+                className={`
                 flex w-full items-center gap-3 rounded-lg px-4 py-3
                 text-sm font-medium transition
-                ${
-                  isAccessActive
+                ${isAccessActive
                     ? "text-white"
                     : "text-slate-400 hover:bg-white/5 hover:text-white"
-                }
+                  }
               `}
-            >
-              <Users size={19} />
+              >
+                <Users size={19} />
 
-              <span className="flex-1 text-left">
-                Users & Access
-              </span>
+                <span className="flex-1 text-left">
+                  Users & Access
+                </span>
 
-              <ChevronDown
-                size={17}
-                className={`transition-transform duration-200 ${
-                  accessOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
+                <ChevronDown
+                  size={17}
+                  className={`transition-transform duration-200 ${accessOpen ? "rotate-180" : ""
+                    }`}
+                />
+              </button>
 
-            {/* Access Submenu */}
-            {accessOpen && (
-              <div className="mt-1 ml-4 space-y-1 border-l border-[#292929] pl-3">
-                {accessItems.map((item) => {
-                  const Icon = item.icon;
+              {/* Access Submenu */}
+              {accessOpen && (
+                <div className="mt-1 ml-4 space-y-1 border-l border-[#292929] pl-3">
+                  {visibleAccessItems.map((item) => {
+                    const Icon = item.icon;
 
-                  return (
-                    <NavLink
-                      key={item.path}
-                      to={item.path}
-                      onClick={onClose}
-                      className={({ isActive }) =>
-                        `
+                    return (
+                      <NavLink
+                        key={item.path}
+                        to={item.path}
+                        onClick={onClose}
+                        className={({ isActive }) =>
+                          `
                         flex items-center gap-3 rounded-lg px-3 py-2.5
                         text-sm transition
-                        ${
-                          isActive
+                        ${isActive
                             ? "bg-[#5b4618] text-white"
                             : "text-slate-500 hover:bg-white/5 hover:text-slate-200"
-                        }
+                          }
                         `
-                      }
-                    >
-                      <Icon size={16} />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                        }
+                      >
+                        <Icon size={16} />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Audit Trail */}
-          <NavLink
-            to="/audit-trail"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `
+          {hasPermission("auditlog.read") && (
+            <NavLink
+              to="/audit-trail"
+              onClick={onClose}
+              className={({ isActive }) =>
+                `
               flex items-center gap-3 rounded-lg px-4 py-3
               text-sm font-medium transition
-              ${
-                isActive
+              ${isActive
                   ? "bg-[#5b4618] text-white"
                   : "text-slate-400 hover:bg-white/5 hover:text-white"
-              }
+                }
               `
-            }
-          >
-            <FileText size={19} />
-            <span>Audit Trail</span>
-          </NavLink>
+              }
+            >
+              <FileText size={19} />
+              <span>Audit Trail</span>
+            </NavLink>
+          )}
 
           {/* Settings */}
-          <NavLink
-            to="/settings"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `
+          {isSuperadmin && (
+            <NavLink
+              to="/settings"
+              onClick={onClose}
+              className={({ isActive }) =>
+                `
               flex items-center gap-3 rounded-lg px-4 py-3
               text-sm font-medium transition
-              ${
-                isActive
+              ${isActive
                   ? "bg-[#5b4618] text-white"
                   : "text-slate-400 hover:bg-white/5 hover:text-white"
-              }
+                }
               `
-            }
-          >
-            <Settings size={19} />
-            <span>Settings</span>
-          </NavLink>
+              }
+            >
+              <Settings size={19} />
+              <span>Settings</span>
+            </NavLink>
+          )}
         </nav>
 
         {/* Watermark */}

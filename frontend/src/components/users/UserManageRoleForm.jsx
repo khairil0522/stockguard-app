@@ -17,7 +17,7 @@ export default function UserManageRoleForm({
                 reason: reason.trim() || null,
             });
         }}>
-            <div className="space-y-5 p-6">
+            <div className="space-y-5 p-4 sm:p-6">
                 <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-400">
                         User
@@ -27,7 +27,7 @@ export default function UserManageRoleForm({
                         type="text"
                         value={`${user?.full_name} (@${user?.username})`}
                         disabled
-                        className="w-full rounded-lg border border-[#292929] bg-[#0d0d0e] px-3.5 py-2.5 text-sm text-slate-500"
+                        className="w-full min-w-0 rounded-lg border border-[#292929] bg-[#0d0d0e] px-3.5 py-2.5 text-sm text-slate-500"
                     />
                 </div>
 
@@ -84,15 +84,19 @@ export default function UserManageRoleForm({
                 </div>
             </div>
 
-            <div className="flex justify-end gap-3 border-t border-[#292929] px-6 py-4">
-                <button type="button" onClick={onCancel}>
+            <div className="flex flex-col-reverse gap-2 border-t border-[#292929] px-4 py-4 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    className="w-full rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:border-[#5b4618] hover:text-white sm:w-auto"
+                >
                     Cancel
                 </button>
 
                 <button
                     type="submit"
                     disabled={!roleId}
-                    className="rounded-lg bg-[#d9a928] px-5 py-2.5 text-sm font-semibold text-black disabled:opacity-50"
+                    className="w-full rounded-lg bg-[#d9a928] px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-[#e5ba3c] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                     Assign Role
                 </button>

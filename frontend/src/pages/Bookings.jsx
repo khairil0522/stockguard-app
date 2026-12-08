@@ -9,8 +9,25 @@ import BookingDetail from "../components/bookings/BookingDetail";
 import DialogBox from "../components/common/DialogBox";
 
 import { fetchBookings, confirmBooking, cancelBooking } from "../services/bookingService";
+import { useAuth } from "../context/AuthContext";
 
 export default function Booking() {
+    const { hasRole, hasPermission } = useAuth();
+
+    const canCreateBooking =
+        hasRole("CUSTOMER") &&
+        hasPermission("booking.create");
+
+    const canConfirmBooking =
+        (hasRole("GUDANG") ||
+            hasRole("ADMIN") ||
+            hasRole("SUPERADMIN")) &&
+        hasPermission("booking.confirm");
+
+    const canCancelBooking =
+        hasRole("CUSTOMER") &&
+        hasPermission("booking.cancel");
+
     const [bookings, setBookings] = useState([]);
 
     const [filterStatus, setFilterStatus] = useState("all");
@@ -28,6 +45,7 @@ export default function Booking() {
     const [isDetailOpen, setIsDetailOpen] = useState(false);
 
     const itemsPerPage = 5;
+    const [total, setTotal] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [refreshKey, setRefreshKey] = useState(0);
     const [dialog, setDialog] = useState({
@@ -60,6 +78,7 @@ export default function Booking() {
 
                 setBookings(response.items);
                 setTotalPages(response.total_pages);
+                setTotal(response.total);
             } catch (error) {
                 console.error("Failed to fetch bookings:", error);
             } finally {
@@ -186,14 +205,17 @@ export default function Booking() {
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setIsFormOpen(true)}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-[#d9a928] px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-[#e5b83b]"
-                >
-                    <Plus size={17} />
-                    Create Booking
-                </button>
+                {canCreateBooking && (
+                    <button
+                        type="button"
+                        onClick={() => setIsFormOpen(true)}
+                        className="flex items-center justify-center gap-2 rounded-lg bg-[#d9a928] px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-[#e5b83b]"
+                    >
+                        <Plus size={17} />
+                        Create Booking
+                    </button>
+                )}
+
             </div>
 
             {/* Toolbar */}
@@ -338,6 +360,8 @@ export default function Booking() {
                     onView={handleView}
                     onConfirm={handleConfirm}
                     onCancel={handleCancel}
+                    canConfirm={canConfirmBooking}
+                    canCancel={canCancelBooking}
                 />
             </div>
 
@@ -347,26 +371,29 @@ export default function Booking() {
                     <Pagination
                         currentPage={currentPage}
                         totalPages={totalPages}
+                        total={total}
                         onPageChange={setCurrentPage}
                     />
                 </div>
             )}
 
             {/* Create Booking Modal */}
-            <Modal
-                open={isFormOpen}
-                onClose={() => setIsFormOpen(false)}
-                title="Create Booking"
-                description="Create a new booking transaction."
-                maxWidth="max-w-5xl"
-            >
-                <BookingForm
-                    onSubmit={handleCreateBooking}
-                    onCancel={() =>
-                        setIsFormOpen(false)
-                    }
-                />
-            </Modal>
+            {canCreateBooking && (
+                <Modal
+                    open={isFormOpen}
+                    onClose={() => setIsFormOpen(false)}
+                    title="Create Booking"
+                    description="Create a new booking transaction."
+                    maxWidth="max-w-5xl"
+                >
+                    <BookingForm
+                        onSubmit={handleCreateBooking}
+                        onCancel={() =>
+                            setIsFormOpen(false)
+                        }
+                    />
+                </Modal>
+            )}
 
             <Modal
                 open={isDetailOpen}

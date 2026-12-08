@@ -1,5 +1,7 @@
 import apiClients from "./apiClients";
 
+
+// Non-Customer Users
 export const getDashboardStats = async () => {
     const response = await apiClients.get("/dashboard/stats");
     return response.data
@@ -32,3 +34,10 @@ export const getProductPerformance = async (period = "daily") => {
 
   return response.data;
 };
+
+
+//Customer Users
+export const getDashboardCustomers = async () => {
+    const response = await apiClients.get("/dashboard/customer");
+    return response.data
+}

@@ -1,4 +1,5 @@
 #User Management
+import logging
 from math import ceil
 from uuid import UUID
 
@@ -33,6 +34,8 @@ from app.schemas.user import (
     UserRoleUpdate,
     UserUpdate,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class UserService:
@@ -156,6 +159,7 @@ class UserService:
                     full_name=user.full_name,
                     roles=roles,
                     is_active=user.is_active,
+                    is_block=user.is_block
                 )
             )
 
@@ -300,6 +304,10 @@ class UserService:
             raise UserNotFoundError()
 
         updated_fields = []
+
+        if payload.password:
+            existing_user.password_hash = hash_password(payload.password)
+            updated_fields.append("password")
 
         if payload.full_name is not None:
             existing_user.full_name = payload.full_name
@@ -554,10 +562,7 @@ class UserService:
             # Protect the first assigned role
             first_role_name = target_roles_snapshot[0]
 
-            if (
-                first_role_name in {"ADMIN", "SUPERADMIN", "CUSTOMER"}
-                and requested_role_name == first_role_name
-            ):
+            if requested_role_name == first_role_name:
                 raise PermissionDeniedError()
 
             # Actor authorization
@@ -602,123 +607,191 @@ class UserService:
 
     async def remove(self, db: AsyncSession, user_id: UUID, current_user: User) -> User:
 
-        user = await user_repository.get_by_id_for_update(db, user_id)
+        try:
+            user = await user_repository.get_by_id_for_update(db, user_id)
 
-        if not user:
-            raise UserNotFoundError()
+            if not user:
+                raise UserNotFoundError()
 
-        roles = await user_repository.get_role_names(db, user_id)
+            roles = await user_repository.get_role_names(db, user_id)
 
-        if "ADMIN" in roles or "SUPERADMIN" in roles:
-            raise RoleProtectedError()
+            if "ADMIN" in roles or "SUPERADMIN" in roles:
+                raise RoleProtectedError()
 
-        user.is_active = False
+            user.is_active = False
 
-        user_audit = UserAudit(db)
+            user_audit = UserAudit(db)
 
-        await user_audit.deactivate(
-            actor_id=current_user.id,
-            user_id=user.id,
-            username=user.username,
-        )
+            await user_audit.deactivate(
+                actor_id=current_user.id,
+                user_id=user.id,
+                username=user.username,
+            )
 
-        await db.commit()
-        await db.refresh(user)
+            await db.commit()
+            await db.refresh(user)
 
-        return {
-            "user" : user,
-            "message": f"{user.username} telah dinonaktifkan."
-        }
+            return {
+                "user": user,
+                "message": f"{user.username} telah dinonaktifkan."
+            }
+
+        except RoleProtectedError:
+            await db.rollback()
+
+            user_audit = UserAudit(db)
+            await user_audit.rejected_action(
+                actor_id=current_user.id,
+                user_id=user_id,
+                action="USER_DEACTIVATION_REJECTED",
+                description="Attempt to deactivate protected user.",
+            )
+            raise
+
+        except UserNotFoundError:
+            await db.rollback()
+            raise
 
     async def block(self, db: AsyncSession, user_id: UUID, current_user: User) -> User:
 
-        user = await user_repository.get_by_id_for_update(db, user_id)
+        try:
+            user = await user_repository.get_by_id_for_update(db, user_id)
 
-        if not user:
-            raise UserNotFoundError()
+            if not user:
+                raise UserNotFoundError()
 
-        roles = await user_repository.get_role_names(db, user_id)
+            roles = await user_repository.get_role_names(db, user_id)
 
-        if "ADMIN" in roles or "SUPERADMIN" in roles:
-            raise RoleProtectedError()
+            if "ADMIN" in roles or "SUPERADMIN" in roles:
+                raise RoleProtectedError()
 
-        user.is_block = True
+            user.is_block = True
 
-        user_audit = UserAudit(db)
+            user_audit = UserAudit(db)
 
-        await user_audit.block(
-            actor_id=current_user.id,
-            user_id=user.id,
-            username=user.username,
-        )
+            await user_audit.block(
+                actor_id=current_user.id,
+                user_id=user.id,
+                username=user.username,
+            )
 
-        await db.commit()
-        await db.refresh(user)
+            await db.commit()
+            await db.refresh(user)
 
-        return {
-            "user" : user,
-            "message" : f"{user.username} telah diblokir."
-        }
+            return {
+                "user": user,
+                "message": f"{user.username} telah diblokir."
+            }
+
+        except RoleProtectedError:
+            await db.rollback()
+
+            user_audit = UserAudit(db)
+            await user_audit.rejected_action(
+                actor_id=current_user.id,
+                user_id=user_id,
+                action="USER_BLOCK_REJECTED",
+                description="Attempt to block protected user.",
+            )
+            raise
+
+        except UserNotFoundError:
+            await db.rollback()
+            raise
 
     async def restore(self, db: AsyncSession, user_id: UUID, current_user: User) -> User:
 
-        user = await user_repository.get_by_id_for_update(db, user_id)
+        try:
+            user = await user_repository.get_by_id_for_update(db, user_id)
 
-        if not user:
-            raise UserNotFoundError()
+            if not user:
+                raise UserNotFoundError()
 
-        roles = await user_repository.get_role_names(db, user_id)
+            roles = await user_repository.get_role_names(db, user_id)
 
-        if "ADMIN" in roles or "SUPERADMIN" in roles:
-            raise RoleProtectedError()
+            if "ADMIN" in roles or "SUPERADMIN" in roles:
+                raise RoleProtectedError()
 
-        user.is_active = True
+            user.is_active = True
 
-        user_audit = UserAudit(db)
+            user_audit = UserAudit(db)
 
-        await user_audit.reactivate(
-            actor_id=current_user.id,
-            user_id=user.id,
-            username=user.username,
-        )
+            await user_audit.reactivate(
+                actor_id=current_user.id,
+                user_id=user.id,
+                username=user.username,
+            )
 
-        await db.commit()
-        await db.refresh(user)
+            await db.commit()
+            await db.refresh(user)
 
-        return {
-            "user" : user,
-            "message": f"{user.username} telah diaktifkan kembali."
-        }
+            return {
+                "user" : user,
+                "message": f"{user.username} telah diaktifkan kembali."
+            }
+
+        except RoleProtectedError:
+            await db.rollback()
+
+            user_audit = UserAudit(db)
+            await user_audit.rejected_action(
+                actor_id=current_user.id,
+                user_id=user_id,
+                action="USER_REACTIVATION_REJECTED",
+                description="Attempt to reactivate protected user.",
+            )
+            raise
+
+        except UserNotFoundError:
+            await db.rollback()
+            raise
 
     async def unblock(self, db: AsyncSession, user_id: UUID, current_user: User) -> User:
 
-        user = await user_repository.get_by_id_for_update(db, user_id)
+        try:
+            user = await user_repository.get_by_id_for_update(db, user_id)
 
-        if not user:
-            raise UserNotFoundError()
+            if not user:
+                raise UserNotFoundError()
 
-        roles = await user_repository.get_role_names(db, user_id)
+            roles = await user_repository.get_role_names(db, user_id)
 
-        if "ADMIN" in roles or "SUPERADMIN" in roles:
-            raise RoleProtectedError()
+            if "ADMIN" in roles or "SUPERADMIN" in roles:
+                raise RoleProtectedError()
 
-        user.is_block = False
+            user.is_block = False
 
-        user_audit = UserAudit(db)
+            user_audit = UserAudit(db)
 
-        await user_audit.unblock(
-            actor_id=current_user.id,
-            user_id=user.id,
-            username=user.username,
-        )
+            await user_audit.unblock(
+                actor_id=current_user.id,
+                user_id=user.id,
+                username=user.username,
+            )
 
-        await db.commit()
-        await db.refresh(user)
+            await db.commit()
+            await db.refresh(user)
 
-        return {
-            "user" : user,
-            "message" : f"{user.username} telah dibuka blokir."
-        }
+            return {
+                "user" : user,
+                "message" : f"{user.username} telah dibuka blokir."
+            }
+
+        except RoleProtectedError:
+            await db.rollback()
+
+            user_audit = UserAudit(db)
+            await user_audit.rejected_action(
+                actor_id=current_user.id,
+                user_id=user_id,
+                action="USER_UNBLOCK_REJECTED",
+                description="Attempt to unblock protected user.",
+            )
+            raise
+
+        except UserNotFoundError:
+            await db.rollback()
+            raise
 
 
 user_service = UserService()

@@ -1,7 +1,7 @@
 import ActionButton from "../common/ActionButton";
 import { formatCurrency } from "../../utils/formatters";
 
-const ProductTable = ({ products = [], onView, onEdit, onDelete, onReactivate }) => {
+const ProductTable = ({ products = [], onView, onEdit, onDelete, onReactivate, canUpdate = False, canDelete = False }) => {
     return (
         <div className="overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
 
@@ -78,23 +78,28 @@ const ProductTable = ({ products = [], onView, onEdit, onDelete, onReactivate })
                                                 onClick={() => onView?.(product)}
                                             />
 
-                                            <ActionButton
-                                                type="edit"
-                                                label="Edit"
-                                                onClick={() => onEdit?.(product)}
-                                            />
-                                            {product.is_active ? (
+                                            {canUpdate && (
                                                 <ActionButton
-                                                    type="delete"
-                                                    label="Delete"
-                                                    onClick={() => onDelete?.(product)}
+                                                    type="edit"
+                                                    label="Edit"
+                                                    onClick={() => onEdit?.(product)}
                                                 />
-                                            ) : (
-                                                <ActionButton
-                                                    type="reactivate"
-                                                    label="Reactivate"
-                                                    onClick={() => onReactivate?.(product)}
-                                                />
+                                            )}
+
+                                            {canDelete && (
+                                                product.is_active ? (
+                                                    <ActionButton
+                                                        type="delete"
+                                                        label="Delete"
+                                                        onClick={() => onDelete?.(product)}
+                                                    />
+                                                ) : (
+                                                    <ActionButton
+                                                        type="reactivate"
+                                                        label="Reactivate"
+                                                        onClick={() => onReactivate?.(product)}
+                                                    />
+                                                )
                                             )}
                                         </div>
                                     </td>
@@ -163,24 +168,28 @@ const ProductTable = ({ products = [], onView, onEdit, onDelete, onReactivate })
                                     onClick={() => onView?.(product)}
                                 />
 
-                                <ActionButton
-                                    type="edit"
-                                    label="Edit"
-                                    onClick={() => onEdit?.(product)}
-                                />
+                                {canUpdate && (
+                                    <ActionButton
+                                        type="edit"
+                                        label="Edit"
+                                        onClick={() => onEdit?.(product)}
+                                    />
+                                )}
 
-                                {product.is_active ? (
-                                    <ActionButton
-                                        type="delete"
-                                        label="Delete"
-                                        onClick={() => onDelete?.(product)}
-                                    />
-                                ) : (
-                                    <ActionButton
-                                        type="reactivate"
-                                        label="Reactivate"
-                                        onClick={() => onReactivate?.(product)}
-                                    />
+                                {canDelete && (
+                                    product.is_active ? (
+                                        <ActionButton
+                                            type="delete"
+                                            label="Delete"
+                                            onClick={() => onDelete?.(product)}
+                                        />
+                                    ) : (
+                                        <ActionButton
+                                            type="reactivate"
+                                            label="Reactivate"
+                                            onClick={() => onReactivate?.(product)}
+                                        />
+                                    )
                                 )}
                             </div>
                         </div>

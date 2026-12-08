@@ -26,6 +26,7 @@ export default function Roles() {
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;
+    const [total, setTotal] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
 
     const [loading, setLoading] = useState(false);
@@ -58,6 +59,7 @@ export default function Roles() {
 
                 setRoles(response.items);
                 setTotalPages(response.total_pages);
+                setTotal(response.total);
             } catch (error) {
                 console.error("Failed to fetch roles:", error);
 
@@ -410,6 +412,7 @@ export default function Roles() {
                     <Pagination
                         currentPage={currentPage}
                         totalPages={totalPages}
+                        total={total}
                         onPageChange={setCurrentPage}
                     />
                 </div>
@@ -450,7 +453,7 @@ export default function Roles() {
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <p className="text-xs text-slate-600">
                                     Status
@@ -496,11 +499,11 @@ export default function Roles() {
                             </p>
                         </div>
 
-                        <div className="flex justify-end border-t border-[#292929] pt-5">
+                        <div className="flex flex-col-reverse border-t border-[#292929] pt-5 sm:flex-row sm:justify-end">
                             <button
                                 type="button"
                                 onClick={closeModal}
-                                className="rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-xs font-medium text-slate-400 transition hover:text-white"
+                                className="w-full rounded-lg border border-[#292929] bg-[#111113] px-4 py-2.5 text-xs font-medium text-slate-400 transition hover:text-white sm:w-auto"
                             >
                                 Close
                             </button>

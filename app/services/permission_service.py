@@ -50,6 +50,10 @@ class PermissionService:
         )
 
 
+    async def get_modules(self, db: AsyncSession) -> list[str]:
+        return await permission_repository.get_modules(db)      
+
+
     async def get_by_id(self, db: AsyncSession, permission_id: UUID) -> PermissionRead:
 
         permission = await permission_repository.get_by_id(db, permission_id)
@@ -104,5 +108,6 @@ class PermissionService:
 
         await permission_repository.delete(db, permission)
         await db.commit()
+
 
 permission_service = PermissionService()

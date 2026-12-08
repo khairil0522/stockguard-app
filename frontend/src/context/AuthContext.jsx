@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => { //nanti AuthProvider bakal bungk
       setUser(userData);
       setRoles(roleData);
       setPermissions(permissionData.permissions);
-    } 
+    }
     catch {
       localStorage.removeItem("access_token");
       setUser(null);
@@ -44,6 +44,24 @@ export const AuthProvider = ({ children }) => { //nanti AuthProvider bakal bungk
     loadUser().finally(() => {
       setLoading(false);
     });
+  }, []);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      logout();
+    };
+
+    window.addEventListener(
+      "auth:unauthorized",
+      handleUnauthorized
+    );
+
+    return () => {
+      window.removeEventListener(
+        "auth:unauthorized",
+        handleUnauthorized
+      );
+    };
   }, []);
 
   const login = async (username, password) => {

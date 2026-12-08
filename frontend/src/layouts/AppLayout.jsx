@@ -6,7 +6,7 @@ import Sidebar from "../components/Sidebar";
 
 const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
+  
   return (
     <div className="flex h-screen overflow-hidden bg-[#080808] text-white">
 

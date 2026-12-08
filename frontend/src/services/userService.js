@@ -31,6 +31,18 @@ export async function fetchRolesLov() {
 }
 
 
+export async function createUser(payload) {
+    const response = await apiClient.post("/users/", payload);
+    return response.data;
+}
+
+
+export async function updateUser(userId, payload) {
+    const response = await apiClient.patch(`/users/${userId}`, payload);
+    return response.data;
+}
+
+
 export async function updateUserRole(userId, payload) {
     const response = await apiClient.patch(
         `/users/${userId}/role`,
@@ -44,6 +56,42 @@ export async function updateUserRole(userId, payload) {
 export async function removeUserRole(userId, roleId) {
     const response = await apiClient.delete(
         `/users/${userId}/role/${roleId}`
+    );
+
+    return response.data;
+}
+
+
+export async function removeUser(userId) {
+    const response = await apiClient.delete(
+        `/users/${userId}/remove`
+    );
+
+    return response.data;
+}
+
+
+export async function restoreUser(userId) {
+    const response = await apiClient.put(
+        `/users/${userId}/restore`
+    );
+
+    return response.data;
+}
+
+
+export async function blockUser(userId) {
+    const response = await apiClient.put(
+        `/users/${userId}/block`
+    );
+
+    return response.data;
+}
+
+
+export async function unblockUser(userId) {
+    const response = await apiClient.put(
+        `/users/${userId}/unblock`
     );
 
     return response.data;

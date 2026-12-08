@@ -25,6 +25,7 @@ export default function RolePermissions() {
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;
+    const [total, setTotal] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
 
     const [modalOpen, setModalOpen] = useState(false);
@@ -52,6 +53,7 @@ export default function RolePermissions() {
 
                 setRoles(response.items);
                 setTotalPages(response.total_pages);
+                setTotal(response.total);
             } catch (error) {
                 console.error("Failed to fetch role permissions:", error);
 
@@ -314,6 +316,7 @@ export default function RolePermissions() {
                     <Pagination
                         currentPage={currentPage}
                         totalPages={totalPages}
+                        total={total}
                         onPageChange={setCurrentPage}
                     />
                 </div>

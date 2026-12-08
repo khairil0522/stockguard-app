@@ -7,8 +7,28 @@ import Pagination from "../components/common/Pagination";
 import ProductDetails from "../components/products/ProductDetail";
 import { fetchProducts, fetchProductDetail, updateProductStatus } from "../services/productService";
 import DialogBox from "../components/common/DialogBox";
+import { useAuth } from "../context/AuthContext";
 
 const Products = () => {
+    const { hasRole, hasPermission } = useAuth();
+
+    const isGudang = hasRole("GUDANG");
+    const isStaging = hasRole("STAGING");
+    const isAdmin = hasRole("ADMIN");
+    const isSuperadmin = hasRole("SUPERADMIN");
+
+    const canCreate =
+        (isStaging || isAdmin || isSuperadmin) &&
+        hasPermission("product.create");
+
+    const canUpdate =
+        (isGudang || isAdmin || isSuperadmin) &&
+        hasPermission("product.update");
+
+    const canDelete =
+        (isStaging || isAdmin || isSuperadmin) &&
+        hasPermission("product.status");
+
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [filterStatus, setFilterStatus] = useState("all");
@@ -17,6 +37,7 @@ const Products = () => {
 
     const [products, setProducts] = useState([]);
     const [totalPages, setTotalPages] = useState(0);
+    const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(false);
     const [reload, setReload] = useState(0)
     const [dialog, setDialog] = useState({
@@ -44,6 +65,7 @@ const Products = () => {
 
                 setProducts(data.items);
                 setTotalPages(data.total_pages);
+                setTotal(data.total);
             } catch (error) {
                 console.error("Failed to fetch products:", error);
             } finally {
@@ -189,14 +211,17 @@ const Products = () => {
                         </p>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => setIsModalOpen(true)}
-                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#d9a928] px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110 sm:w-auto"
-                    >
-                        <Plus size={18} />
-                        Add Product
-                    </button>
+                    {canCreate && (
+                        <button
+                            type="button"
+                            onClick={() => setIsModalOpen(true)}
+                            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#d9a928] px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110 sm:w-auto"
+                        >
+                            <Plus size={18} />
+                            Add Product
+                        </button>
+                    )}
+
                 </div>
 
                 {/* Toolbar */}
@@ -279,6 +304,8 @@ const Products = () => {
                         onEdit={handleEdit}
                         onDelete={handleDelete}
                         onReactivate={handleReactivate}
+                        canUpdate={canUpdate}
+                        canDelete={canDelete}
                     />
                 </div>
 
@@ -287,6 +314,7 @@ const Products = () => {
                         <Pagination
                             currentPage={currentPage}
                             totalPages={totalPages}
+                            total={total}
                             onPageChange={setCurrentPage}
                         />
                     </div>
@@ -294,7 +322,7 @@ const Products = () => {
             </div>
 
             {/* Add Product */}
-            {isModalOpen && (
+            {canCreate && isModalOpen && (
                 <Modal
                     open={isModalOpen}
                     onClose={() => setIsModalOpen(false)}
@@ -319,7 +347,7 @@ const Products = () => {
                 </Modal>
             )}
 
-            {isEditOpen && (
+            {canUpdate && isEditOpen && (
                 <Modal
                     open={isEditOpen}
                     onClose={() => {

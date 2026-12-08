@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
-from app.dependencies.auth import require_permission
+from app.dependencies.auth import get_current_user, require_permission
 from app.errors.auth import PermissionAlreadyError, PermissionNotFoundError
 from app.schemas.permission import (
     PermissionCreate,
@@ -21,6 +21,7 @@ router = APIRouter(
 )
 
 DEPENDENCY_DB = Depends(get_db)
+GET_USER = Depends(get_current_user)
 
 
 @router.get(
@@ -43,6 +44,17 @@ async def get_permissions(
         search=search,
         module=module,
     )
+
+
+@router.get(
+    "/modules",
+    response_model=list[str],
+    dependencies=[Depends(require_permission("permission.read"))],
+)
+async def get_permission_modules(
+    db: AsyncSession = DEPENDENCY_DB,
+):
+    return await permission_service.get_modules(db)
 
 
 @router.get(

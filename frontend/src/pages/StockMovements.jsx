@@ -17,6 +17,7 @@ const StockMovement = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [movements, setMovements] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
+    const [total, setTotal] = useState(0);
 
     const itemsPerPage = 5;
 
@@ -44,6 +45,7 @@ const StockMovement = () => {
 
             setMovements(normalizedMovements);
             setTotalPages(response.total_pages);
+            setTotal(response.total);
         } catch (error) {
             console.error("Failed to load stock movements:", error);
         }
@@ -227,6 +229,7 @@ const StockMovement = () => {
                         <Pagination
                             currentPage={currentPage}
                             totalPages={totalPages}
+                            total={total}
                             onPageChange={setCurrentPage}
                         />
                     </div>

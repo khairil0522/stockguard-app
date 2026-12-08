@@ -56,7 +56,7 @@ const AuditTrailTable = ({
                             <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-300">
                                 Date
                             </th>
-
+                            
                             <th className="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wide text-slate-300">
                                 Action
                             </th>

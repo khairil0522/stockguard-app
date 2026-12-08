@@ -11,7 +11,7 @@ import DialogBox from "../components/common/DialogBox";
 /* Auth Level */
 import { useAuth } from "../context/AuthContext";
 /* Ini dimana digunakan untuk access permission saat login */
-import { fetchRolesLov, fetchUsers, updateUserRole, removeUserRole } from "../services/userService";
+import { fetchRolesLov, fetchUsers, createUser, updateUser, updateUserRole, removeUserRole, removeUser, restoreUser, blockUser, unblockUser } from "../services/userService";
 
 export default function Users() {
     const { hasRole } = useAuth();
@@ -26,6 +26,7 @@ export default function Users() {
 
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(5);
+    const [total, setTotal] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
 
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -58,7 +59,8 @@ export default function Users() {
                 const response = await fetchUsers(currentPage, itemsPerPage, search, statusFilter);
 
                 setUsers(response.items);
-                setTotalPages(response.total_pages)
+                setTotalPages(response.total_pages);
+                setTotal(response.total);
 
             } catch (error) {
                 console.error("Failed to fetch users:", error);
@@ -106,57 +108,191 @@ export default function Users() {
         setIsViewOpen(true);
     };
 
-    const handleToggleStatus = (user) => {
-        setUsers((prev) =>
-            prev.map((item) =>
-                item.id === user.id
-                    ? {
-                        ...item,
-                        is_active: !item.is_active,
-                    }
-                    : item
-            )
+    const refreshUsers = async () => {
+        const response = await fetchUsers(
+            currentPage,
+            itemsPerPage,
+            search,
+            statusFilter
         );
+
+        setUsers(response.items);
+        setTotalPages(response.total_pages);
     };
 
-    const handleSubmit = (payload) => {
-        if (formMode === "create") {
-            const role = role.find(
-                (item) => item.id === payload.role_id
+    const handleToggleActive = (user) => {
+        const isActive = user.is_active;
+
+        setDialog({
+            isOpen: true,
+            title: isActive ? "Remove User" : "Restore User",
+            message: isActive
+                ? `Are you sure you want to remove ${user.full_name}?`
+                : `Are you sure you want to restore ${user.full_name}?`,
+            type: "confirm",
+
+            onConfirm: async () => {
+                try {
+                    const response = isActive
+                        ? await removeUser(user.id)
+                        : await restoreUser(user.id);
+
+                    await refreshUsers();
+
+                    setDialog({
+                        isOpen: true,
+                        title: "Success",
+                        message: response.message,
+                        type: "success",
+                        onConfirm: () =>
+                            setDialog((prev) => ({
+                                ...prev,
+                                isOpen: false,
+                            })),
+                    });
+                } catch (error) {
+                    setDialog({
+                        isOpen: true,
+                        title: "Action Failed",
+                        message: error.response?.data?.detail || error.message,
+                        type: "error",
+                        onConfirm: () =>
+                            setDialog((prev) => ({
+                                ...prev,
+                                isOpen: false,
+                            })),
+                    });
+                }
+            },
+
+            onCancel: () =>
+                setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                })),
+        });
+    };
+
+    const handleToggleBlock = (user) => {
+        const isBlocked = Boolean(user.is_block);
+
+        setDialog({
+            isOpen: true,
+            title: isBlocked ? "Unblock User" : "Block User",
+            message: isBlocked
+                ? `Are you sure you want to unblock ${user.full_name}?`
+                : `Are you sure you want to block ${user.full_name}?`,
+            type: "confirm",
+
+            onConfirm: async () => {
+                try {
+                    const response = isBlocked
+                        ? await unblockUser(user.id)
+                        : await blockUser(user.id);
+
+                    await refreshUsers();
+
+                    setDialog({
+                        isOpen: true,
+                        title: "Success",
+                        message: response.message,
+                        type: "success",
+                        onConfirm: () =>
+                            setDialog((prev) => ({
+                                ...prev,
+                                isOpen: false,
+                            })),
+                    });
+                } catch (error) {
+                    setDialog({
+                        isOpen: true,
+                        title: "Action Failed",
+                        message: error.response?.data?.detail || error.message,
+                        type: "error",
+                        onConfirm: () =>
+                            setDialog((prev) => ({
+                                ...prev,
+                                isOpen: false,
+                            })),
+                    });
+                }
+            },
+
+            onCancel: () =>
+                setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                })),
+        });
+    };
+
+    const handleSubmit = async (payload) => {
+        const isCreate = formMode === "create";
+        const targetUser = selectedUser;
+
+        try {
+            let response;
+
+            if (isCreate) {
+                response = await createUser(payload);
+            } else {
+                response = await updateUser(targetUser.id, payload);
+            }
+
+            // Refresh user list
+            const usersResponse = await fetchUsers(
+                currentPage,
+                itemsPerPage,
+                search,
+                statusFilter
             );
 
-            const newUser = {
-                id: crypto.randomUUID(),
-                username: payload.username,
-                full_name: payload.full_name,
-                roles: role ? [role.name] : [],
-                is_active: true,
-                ...payload,
-            };
+            setUsers(usersResponse.items);
+            setTotalPages(usersResponse.total_pages);
 
-            setUsers((prev) => [newUser, ...prev]);
-        } else {
-            setUsers((prev) =>
-                prev.map((item) =>
-                    item.id === selectedUser.id
-                        ? {
-                            ...item,
-                            ...payload,
-                        }
-                        : item
-                )
+            setIsFormOpen(false);
+            setSelectedUser(null);
+
+            setDialog({
+                isOpen: true,
+                title: isCreate ? "User Created" : "User Updated",
+                message: isCreate
+                    ? `${response.full_name} successfully created.`
+                    : `${response.full_name} successfully updated.`,
+                type: "success",
+                onConfirm: () => setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                })),
+            });
+
+        } catch (error) {
+            console.error(
+                `Failed to ${isCreate ? "create" : "update"} user:`,
+                error
             );
+
+            setDialog({
+                isOpen: true,
+                title: isCreate ? "Failed to Create User" : "Failed to Update User",
+                message: error.response?.data?.detail || error.message,
+                type: "error",
+                onConfirm: () => setDialog((prev) => ({
+                    ...prev,
+                    isOpen: false,
+                })),
+            });
         }
-
-        setIsFormOpen(false);
-        setSelectedUser(null);
     };
 
     const handleManageRoleSubmit = async (payload) => {
         try {
             await updateUserRole(selectedUser.id, payload);
 
-            // Refresh user list
+            const assignedRole = roles.find(
+                (item) => item.id === payload.role_id
+            );
+
             const response = await fetchUsers(
                 currentPage,
                 itemsPerPage,
@@ -168,12 +304,11 @@ export default function Users() {
             setTotalPages(response.total_pages);
 
             setIsRoleFormOpen(false);
-            setSelectedUser(null);
 
             setDialog({
                 isOpen: true,
-                title: "Success to Remove Role",
-                message: `${role.name} successfully assigned from ${user.full_name}.`,
+                title: "Role Assigned",
+                message: `${assignedRole?.name || "Role"} successfully assigned to ${selectedUser.full_name}.`,
                 type: "success",
                 onConfirm: () => setDialog((prev) => ({
                     ...prev,
@@ -181,10 +316,14 @@ export default function Users() {
                 })),
             });
 
+            setSelectedUser(null);
+
         } catch (error) {
+            console.error("Failed to assign user role:", error);
+
             setDialog({
                 isOpen: true,
-                title: "Failed to Remove Role",
+                title: "Failed to Assign Role",
                 message: error.response?.data?.detail || error.message,
                 type: "error",
                 onConfirm: () => setDialog((prev) => ({
@@ -247,6 +386,7 @@ export default function Users() {
             });
         }
     };
+
 
     return (
         <div className="p-4 sm:p-6 lg:p-8">
@@ -368,7 +508,8 @@ export default function Users() {
                         users={users}
                         onView={handleView}
                         onEdit={openEditForm}
-                        onToggleStatus={handleToggleStatus}
+                        onToggleActive={handleToggleActive}
+                        onToggleBlock={handleToggleBlock}
                         onManageRole={openManageRole}
                         onRemoveRole={handleRemoveRole}
                         canManageRole={canManageRole}
@@ -388,6 +529,7 @@ export default function Users() {
                     <Pagination
                         currentPage={currentPage}
                         totalPages={totalPages}
+                        total={total}
                         onPageChange={setCurrentPage}
                     />
                 </div>
@@ -404,6 +546,7 @@ export default function Users() {
                     user={selectedUser}
                     roles={roles}
                     canManageRole={canManageRole}
+                    isSuperadmin={hasRole("SUPERADMIN")}
                     onSubmit={handleSubmit}
                     onCancel={() => setIsFormOpen(false)}
                 />
@@ -451,7 +594,9 @@ export default function Users() {
 
                             <DetailItem
                                 label="Role"
-                                value={selectedUser.roles?.join(", ")}
+                                value={selectedUser.roles?.map((role) =>
+                                    typeof role === "string" ? role : role.name
+                                ).join(", ")}
                             />
 
                             <DetailItem

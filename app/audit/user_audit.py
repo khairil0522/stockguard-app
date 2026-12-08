@@ -3,8 +3,10 @@ from app.services.audit_log_service import AuditLogService
 
 class UserAudit:
 
+
     def __init__(self, db):
         self.db = db
+
 
     async def create(self, actor_id, user_id, username, role_name ):
         await AuditLogService.log(
@@ -21,6 +23,7 @@ class UserAudit:
                 "role": role_name,
             },
         )
+
 
     async def update(self, actor_id, user_id, username, updated_fields):
         event_metadata = {
@@ -57,6 +60,7 @@ class UserAudit:
             severity="MEDIUM",
         )
 
+
     async def unblock(self, actor_id, user_id, username):
         await AuditLogService.log(
             self.db,
@@ -69,6 +73,7 @@ class UserAudit:
             description=f"User {username} was unblocked",
             severity="MEDIUM",
         )
+
 
     async def deactivate(self, actor_id, user_id, username):
         await AuditLogService.log(
@@ -83,6 +88,7 @@ class UserAudit:
             severity="MEDIUM",
         )
 
+
     async def reactivate(self, actor_id, user_id, username):
         await AuditLogService.log(
             self.db,
@@ -94,4 +100,24 @@ class UserAudit:
             entity_id=user_id,
             description=f"User {username} was reactivated",
             severity="MEDIUM",
+        )
+
+
+    async def rejected_action(
+        self,
+        actor_id,
+        user_id,
+        action,
+        description,
+    ):
+        await AuditLogService.log(
+            self.db,
+            actor_type="USER",
+            user_id=actor_id,
+            event_type="FRAUD",
+            action=action,
+            entity_type="USER",
+            entity_id=user_id,
+            description=description,
+            severity="HIGH",
         )

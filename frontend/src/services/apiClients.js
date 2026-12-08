@@ -21,4 +21,27 @@ apiClient.interceptors.request.use((config) => {
   (error) => Promise.reject(error)
 );
 
+// Global unauthorized handler
+apiClient.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const status = error.response?.status;
+        const token = localStorage.getItem("access_token");
+
+        if (
+            status === 401 &&
+            token &&
+            !error.config?.url?.includes("/auth/login")
+        ) {
+            localStorage.removeItem("access_token");
+
+            window.dispatchEvent(
+                new Event("auth:unauthorized")
+            );
+        }
+
+        return Promise.reject(error);
+    }
+);
+
 export default apiClient;

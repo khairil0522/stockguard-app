@@ -52,3 +52,9 @@ export async function deletePermission(permissionId) {
 
     return response.data;
 }
+
+export async function fetchPermissionModules() {
+    const response = await apiClient.get("/permissions/modules");
+
+    return response.data;
+}

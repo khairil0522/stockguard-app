@@ -114,6 +114,7 @@ def require_permission(required_permission: str):
     async def permission_checker(
         permissions=_permissions_dependency,
     ):
+        
         if "*" in permissions:
             return
 

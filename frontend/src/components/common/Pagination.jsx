@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 export default function Pagination({
     currentPage,
     totalPages,
+    total,
     onPageChange,
 }) {
     if (totalPages <= 1) return null;
@@ -30,19 +31,28 @@ export default function Pagination({
     );
 
     return (
-        <div className="flex w-full items-center justify-between border-t border-[#292929] px-4 py-4">  
-            <p className="text-xs text-slate-500">
-                Page{" "}
-                <span className="font-medium text-slate-300">
-                    {currentPage}
-                </span>{" "}
-                of{" "}
-                <span className="font-medium text-slate-300">
-                    {totalPages}
-                </span>
-            </p>
+        <div className="flex w-full flex-col gap-3 border-t border-[#292929] px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <div className="flex items-center justify-between gap-3">
+                <p className="text-xs text-slate-500">
+                    Total Data:{" "}
+                    <span className="font-medium text-slate-300">
+                        {total}
+                    </span>
+                </p>
 
-            <div className="flex items-center gap-1">
+                <p className="text-xs text-slate-500">
+                    Page{" "}
+                    <span className="font-medium text-slate-300">
+                        {currentPage}
+                    </span>{" "}
+                    of{" "}
+                    <span className="font-medium text-slate-300">
+                        {totalPages}
+                    </span>
+                </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-1 sm:justify-end">
                 {/* First */}
                 <button
                     type="button"
@@ -73,11 +83,10 @@ export default function Pagination({
                         key={page}
                         type="button"
                         onClick={() => onPageChange(page)}
-                        className={`flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-xs font-medium transition ${
-                            currentPage === page
+                        className={`flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-xs font-medium transition ${currentPage === page
                                 ? "border-[#d9a928] bg-[#d9a928] text-black"
                                 : "border-[#292929] bg-[#111113] text-slate-400 hover:border-[#5b4618] hover:text-[#d9a928]"
-                        }`}
+                            }`}
                     >
                         {page}
                     </button>

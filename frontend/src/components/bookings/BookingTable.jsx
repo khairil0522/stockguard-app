@@ -7,6 +7,8 @@ const BookingTable = ({
     onView,
     onConfirm,
     onCancel,
+    canConfirm = false,
+    canCancel = false,
 }) => {
     return (
         <div className="overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
@@ -120,21 +122,25 @@ const BookingTable = ({
                                             />
                                             {booking.status === "pending" && (
                                                 <>
-                                                    <ActionButton
-                                                        type="confirm"
-                                                        label="Confirm"
-                                                        onClick={() =>
-                                                            onConfirm?.(booking)
-                                                        }
-                                                    />
+                                                    {canConfirm && (
+                                                        <ActionButton
+                                                            type="confirm"
+                                                            label="Confirm"
+                                                            onClick={() =>
+                                                                onConfirm?.(booking)
+                                                            }
+                                                        />
+                                                    )}
 
-                                                    <ActionButton
-                                                        type="cancel"
-                                                        label="Cancel"
-                                                        onClick={() =>
-                                                            onCancel?.(booking)
-                                                        }
-                                                    />
+                                                    {canCancel && (
+                                                        <ActionButton
+                                                            type="cancel"
+                                                            label="Cancel"
+                                                            onClick={() =>
+                                                                onCancel?.(booking)
+                                                            }
+                                                        />
+                                                    )}
                                                 </>
                                             )}
 
@@ -174,7 +180,7 @@ const BookingTable = ({
                             <div className="flex items-start justify-between gap-4">
 
                                 <div>
-                                    <p className="font-medium text-white">
+                                    <p className="font-medium text-xs text-white">
                                         {booking.code}
                                     </p>
 
@@ -244,21 +250,26 @@ const BookingTable = ({
                                 />
                                 {booking.status === "pending" && (
                                     <>
-                                        <ActionButton
-                                            type="confirm"
-                                            label="Confirm"
-                                            onClick={() =>
-                                                onConfirm?.(booking)
-                                            }
-                                        />
 
-                                        <ActionButton
-                                            type="cancel"
-                                            label="Cancel"
-                                            onClick={() =>
-                                                onCancel?.(booking)
-                                            }
-                                        />
+                                        {canConfirm && (
+                                            <ActionButton
+                                                type="confirm"
+                                                label="Confirm"
+                                                onClick={() =>
+                                                    onConfirm?.(booking)
+                                                }
+                                            />
+                                        )}
+
+                                        {canCancel && (
+                                            <ActionButton
+                                                type="cancel"
+                                                label="Cancel"
+                                                onClick={() =>
+                                                    onCancel?.(booking)
+                                                }
+                                            />
+                                        )}
                                     </>
                                 )}
                             </div>

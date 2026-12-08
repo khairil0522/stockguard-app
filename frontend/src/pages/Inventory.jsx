@@ -14,6 +14,7 @@ const Inventory = () => {
     const [isDetailOpen, setIsDetailOpen] = useState(false);
     const [currentPage, setCurrentPage] = useState(1); //pagination
     const [inventory, setInventory] = useState([]);
+    const [total, setTotal] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
 
     const handleView = async (inv) => {
@@ -45,6 +46,7 @@ const Inventory = () => {
 
             setInventory(response.items);
             setTotalPages(response.total_pages);
+            setTotal(response.total);
         };
 
         loadInventory();
@@ -158,11 +160,13 @@ const Inventory = () => {
                         />
                     </div>
 
+                    {/* Pagination */}
                     {totalPages > 1 && (
                         <div className="mt-4 overflow-hidden rounded-xl border border-[#292929] bg-[#0d0d0e]">
                             <Pagination
                                 currentPage={currentPage}
                                 totalPages={totalPages}
+                                total={total}
                                 onPageChange={setCurrentPage}
                             />
                         </div>
