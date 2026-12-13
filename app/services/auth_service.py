@@ -15,7 +15,9 @@ from app.models.roles import Role
 from app.models.user_customers import UserCustomer
 from app.models.user_roles import UserRole
 from app.models.users import User
-from app.schemas.auth import RegisterRequest, RegisterResponse
+from app.repositories.role_repository import role_repository
+from app.repositories.user_repository import user_repository
+from app.schemas.auth import RegisterRequest, RegisterResponse, UpdateProfileRequest
 
 invalid_list = [
     "Invalid username or password",
@@ -171,5 +173,109 @@ class AuthService:
             token_type="Bearer",
             username=registers.username,
         )
+
+
+    async def get_profile(self, db: AsyncSession, user_id) -> User:
+        user = await user_repository.get_by_id(db, user_id)
+
+        if not user:
+            raise ValueError("User not found.")
+
+        return user
+
+
+    async def update_profile(
+        self,
+        db: AsyncSession,
+        user_id,
+        payload: UpdateProfileRequest,
+    ) -> User:
+
+        update_data = payload.model_dump(exclude_unset=True)
+
+        # 1. Get user with customer profile
+        current_user = await user_repository.get_by_id(
+            db,
+            user_id,
+        )
+
+        if not current_user:
+            raise ValueError("User not found.")
+
+        # 2. Separate customer fields
+        customer_fields = {
+            "phone_number",
+            "address",
+            "company_name",
+        }
+
+        submitted_customer_fields = (
+            customer_fields.intersection(update_data)
+        )
+
+        # 3. Validate general profile
+        if "full_name" in update_data:
+            full_name = update_data["full_name"]
+
+            if full_name is None or not full_name.strip():
+                raise ValueError("Full name cannot be empty.")
+
+            current_user.full_name = full_name.strip()
+
+        if "avatar_key" in update_data:
+            current_user.avatar_key = update_data["avatar_key"]
+
+        if "avatar_color" in update_data:
+            current_user.avatar_color = update_data["avatar_color"]
+
+        # 4. Check customer role
+        if submitted_customer_fields:
+            is_customer = await role_repository.has_role(
+                db,
+                current_user.id,
+                "CUSTOMER",
+            )
+
+            if not is_customer:
+                raise PermissionError(
+                    "Only customer accounts can update customer profile."
+                )
+
+            # 5. Update customer profile
+            customer_profile = current_user.customer_profile
+
+            if not customer_profile:
+                raise ValueError("Customer profile not found.")
+
+            for field in submitted_customer_fields:
+                setattr(
+                    customer_profile,
+                    field,
+                    update_data[field],
+                )
+
+        # 6. Commit transaction
+        await db.commit()
+        await db.refresh(current_user)
+
+        return current_user
+
+
+    def build_user_profile_response(self, user: User):
+        customer = user.customer_profile
+
+        return {
+            "id": str(user.id),
+            "username": user.username,
+            "email": user.email,
+            "full_name": user.full_name,
+            "is_active": user.is_active,
+            "avatar_key": user.avatar_key,
+            "avatar_color": user.avatar_color,
+            "phone_number": customer.phone_number if customer else None,
+            "address": customer.address if customer else None,
+            "company_name": customer.company_name if customer else None,
+        }
+
 
 auth_service = AuthService()

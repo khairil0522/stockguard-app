@@ -1,7 +1,9 @@
 
 import os
-from dotenv import dotenv_values
+
 from alembic.config import Config
+from dotenv import dotenv_values
+
 from alembic import command
 
 test_env = dotenv_values(".env.test")

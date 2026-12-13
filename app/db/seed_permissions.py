@@ -140,10 +140,30 @@ async def seed_permissions():
             "description": "Melihat dashboard",
         },
         {
+            "code": "dashboard.customer",
+            "name": "Customer Dashboard",
+            "description": "Melihat dashboard untuk customer",
+        },
+        {
+            "code": "dashboard.manage",
+            "name": "Manage Dashboard",
+            "description": "Manage dashboard lebih jauh",
+        },
+        {
             "code": "auditlog.read",
             "name": "Read Auditlog System",
             "description": "Melihat audit trail activity app",
-        },        
+        },
+        {
+            "code": "auditlog.manage",
+            "name": "Manage Auditlog System",
+            "description": "Melihat audit untuk Superadmin",
+        },
+        {
+            "code": "settings.manage",
+            "name": "Manage Setting of Application",
+            "description": "Setup settings untuk semua global aplikasi",
+        },
     ]
 
     async with AsyncSessionLocal() as session:

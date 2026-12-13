@@ -35,13 +35,24 @@ function OperationalDashboard() {
     const loadDashboard = async () => {
         setRefreshing(true)
         try {
-            const [statsData, movementResponse, lowStockData, recentActivity, appHealth] = await Promise.all([
-                getDashboardStats(),
-                getStockMovement(),
-                getLowStock(),
-                getRecentActivities(),
-                getHealth(),
-            ]);
+            const [statsData, movementResponse, lowStockData, recentActivity, appHealth] =
+                await Promise.all([
+                    getDashboardStats(),
+                    getStockMovement(),
+                    getLowStock(),
+                    getRecentActivities(),
+                    isSuperadmin ? getHealth() : Promise.resolve(null),
+                ]);
+
+            setStats(statsData);
+            setMovementData(movementResponse.data);
+            setMovementPeriod(movementResponse.period);
+            setLowStockItems(lowStockData.items);
+            setActivities(recentActivity.activities);
+
+            if (isSuperadmin) {
+                setHealth(appHealth);
+            }
 
             setStats(statsData);
             setMovementData(movementResponse.data);

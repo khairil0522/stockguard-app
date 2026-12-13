@@ -16,5 +16,6 @@ __pycache__
 # Documentation
 alembic
 scripts
+tests
 
 # Frontend

@@ -57,7 +57,7 @@ async def low_stock_items(
 @router.get(
     "/recent-activities",
     response_model=RecentActivitiesResponse,
-    dependencies=[Depends(require_permission("dashboard.manage"))],
+    dependencies=[Depends(require_permission("dashboard.read"))],
 )
 async def recent_activities(
     db: AsyncSession = DB_SESSION_DEPENDENCY,

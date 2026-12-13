@@ -11,6 +11,7 @@ from app.errors.auth import (
     RoleInUseError,
     RoleNotFoundError,
     RoleProtectedError,
+    RoleUsedAsDefaultError,
 )
 from app.schemas.role import (
     RoleCreate,
@@ -147,6 +148,11 @@ async def update_status_role(
             detail=exc.detail,
         )
 
+    except RoleUsedAsDefaultError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+        )
 
 @router.delete(
     "/{role_id}",
@@ -173,6 +179,12 @@ async def delete_role(
         )
 
     except RoleInUseError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+        )
+
+    except RoleUsedAsDefaultError as exc:
         raise HTTPException(
             status_code=exc.status_code,
             detail=exc.detail,

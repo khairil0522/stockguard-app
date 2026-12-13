@@ -794,4 +794,15 @@ class UserService:
             raise
 
 
+    async def delete(self, db: AsyncSession, user_id: UUID) -> None:
+        user = await user_repository.get_by_id(db, user_id)
+
+        if not user:
+            raise UserNotFoundError()
+
+        await user_repository.delete(db, user_id)
+
+        await db.commit()
+
+
 user_service = UserService()

@@ -57,7 +57,7 @@ async def get_role_permissions(
 @router.post(
     "/{role_id}/permissions",
     response_model=list[RolePermissionRead],
-    dependencies=[Depends(require_permission("permission.manage"))],
+    dependencies=[Depends(require_permission("user.role.assign"))],
     status_code=status.HTTP_200_OK,
 )
 async def assign_role_permissions(
@@ -83,7 +83,7 @@ async def assign_role_permissions(
 @router.delete(
     "/{role_id}/permissions",
     response_model=list[RolePermissionRead],
-    dependencies=[Depends(require_permission("permission.manage"))],
+    dependencies=[Depends(require_permission("user.role.assign"))],
     status_code=status.HTTP_200_OK,
 )
 async def remove_role_permissions(

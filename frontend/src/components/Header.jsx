@@ -1,14 +1,42 @@
+
+import { useState, useRef, useEffect } from "react";
 import { ChevronDown, LogOut, Menu } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function Header({ onMenuClick }) {
   const { user, roles, logout } = useAuth();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
+
   const roleName = roles[0]?.name ?? "User";
+  const fullName = user?.full_name ?? user?.username ?? "User";
+  const username = user?.username ?? "";
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target)
+      ) {
+        setProfileOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  const handleLogout = () => {
+    setProfileOpen(false);
+    logout();
+  };
 
   return (
-    <header className="flex h-20 shrink-0 items-center justify-between border-b border-[#2a2a2a] bg-[#0b0b0c] px-4 sm:px-6">
+    <header className="relative z-30 flex h-20 shrink-0 items-center justify-between border-b border-[#2a2a2a] bg-[#0b0b0c] px-4 sm:px-6">
 
-      {/* Hamburger - mobile */}
       <button
         type="button"
         onClick={onMenuClick}
@@ -18,41 +46,71 @@ export default function Header({ onMenuClick }) {
         <Menu size={22} />
       </button>
 
-      {/* User */}
-      <div className="ml-auto flex items-center gap-4">
-
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#5b4618] text-sm font-semibold text-white">
-          {user?.full_name?.charAt(0).toUpperCase() ?? "U"}
-        </div>
-
-        {/* Desktop user info */}
-        <div className="hidden leading-tight sm:block">
-          <p className="text-sm font-semibold text-white">
-            {user?.full_name ?? user?.username ?? "User"}
-          </p>
-
-          <p className="text-xs text-slate-400">
-            <b>{roleName}</b>
-          </p>
-        </div>
-
+      <div className="relative ml-auto" ref={profileRef}>
         <button
           type="button"
-          className="hidden text-slate-400 transition hover:text-white sm:block"
+          onClick={() => setProfileOpen((prev) => !prev)}
+          aria-expanded={profileOpen}
+          aria-haspopup="true"
+          aria-label="Open user profile menu"
+          className="flex items-center gap-2 rounded-lg p-1.5 transition hover:bg-white/5"
         >
-          <ChevronDown size={18} />
+          <span className="hidden text-right sm:block">
+            <span className="block text-sm font-semibold text-white">
+              {fullName}
+            </span>
+            <span className="block text-xs text-slate-400">
+              {roleName}
+            </span>
+          </span>
+
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#5b4618] text-sm font-semibold text-white">
+            {fullName.charAt(0).toUpperCase()}
+          </span>
+
+          <ChevronDown
+            size={16}
+            className={`hidden text-slate-400 transition sm:block ${
+              profileOpen ? "rotate-180" : ""
+            }`}
+          />
         </button>
 
-        <div className="hidden h-8 w-px bg-[#2a2a2a] sm:block" />
+        {profileOpen && (
+          <div className="absolute right-0 top-full mt-3 w-64 rounded-xl border border-white/10 bg-[#151617] p-3 shadow-2xl">
 
-        <button
-          type="button"
-          onClick={logout}
-          className="hidden items-center gap-2 text-sm text-slate-400 transition hover:text-white sm:flex"
-        >
-          <LogOut size={17} />
-          <span>Sign Out</span>
-        </button>
+            <div className="flex items-center gap-3 px-2 py-2">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#5b4618] text-sm font-semibold text-white">
+                {fullName.charAt(0).toUpperCase()}
+              </span>
+
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-white">
+                  {fullName}
+                </p>
+                {username && (
+                  <p className="truncate text-xs text-slate-400">
+                    @{username}
+                  </p>
+                )}
+                <p className="mt-1 text-[11px] text-[#d8ad4d]">
+                  {roleName}
+                </p>
+              </div>
+            </div>
+
+            <div className="my-2 border-t border-white/[0.08]" />
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-red-400 transition hover:bg-red-500/10"
+            >
+              <LogOut size={17} />
+              Sign Out
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

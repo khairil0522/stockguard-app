@@ -171,4 +171,15 @@ class BookingRepository:
         return result.scalar_one()
 
 
+    async def get_by_id_for_update(self, db: AsyncSession, booking_id: UUID) -> Booking | None:
+
+        result = await db.execute(
+            select(Booking)
+            .where(Booking.id == booking_id)
+            .with_for_update()
+        )
+
+        return result.scalar_one_or_none()
+
+
 booking_repository = BookingRepository()

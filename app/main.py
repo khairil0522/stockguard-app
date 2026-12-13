@@ -1,19 +1,18 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware  #antisipasi supaya tidak CORS
 from fastapi.responses import JSONResponse
 
 from app.api.v1.root import router as root_router
 from app.api.v1.router import router as api_v1_router
 from app.core.redis import redis_client
-from app.errors.auth import PermissionDeniedError
+from app.errors.base import AppError
 from app.scheduler.scheduler import start_scheduler
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print(">>> LIFESPAN START")
     
     await redis_client.ping()
 
@@ -42,15 +41,12 @@ app.include_router(root_router)
 app.include_router(api_v1_router, prefix="/api/v1")
 
 
-@app.exception_handler(PermissionDeniedError)
-async def permission_denied_handler(
-    request: Request,
-    exc: PermissionDeniedError,
-):
+@app.exception_handler(AppError)
+async def app_error_handler(request, exc: AppError):
     return JSONResponse(
         status_code=exc.status_code,
         content={
             "detail": exc.detail,
-            "error": exc.error,
+            "error_code": exc.error_code,
         },
     )

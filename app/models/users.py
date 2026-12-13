@@ -86,6 +86,16 @@ class User(Base):
         nullable=False,
     )
 
+    avatar_key: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+    )
+
+    avatar_color: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+    )
+
     # Relationships
     creator: Mapped["User | None"] = relationship(
         "User",

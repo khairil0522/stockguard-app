@@ -238,4 +238,9 @@ class UserRepository:
         await db.flush()
 
 
+    async def delete(self, db: AsyncSession, user: User):
+        await db.delete(user)
+        await db.flush()
+
+
 user_repository = UserRepository()

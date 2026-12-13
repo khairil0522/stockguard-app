@@ -1,6 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.errors.auth import RoleInactiveError, RoleNotFoundError
 from app.models.workspace_setting import WorkspaceSetting
+from app.repositories.role_repository import role_repository
 from app.repositories.workspace_setting_repository import workspace_setting_repository
 
 
@@ -49,6 +51,17 @@ class WorkspaceSettingService:
     async def update(self, db: AsyncSession, data: dict) -> WorkspaceSetting:
         try:
             setting = await self.get(db)
+
+            role_id = data.get("default_role_id")
+
+            if role_id is not None:
+                role = await role_repository.get_by_id(db, role_id)
+
+                if role is None:
+                    raise RoleNotFoundError()
+
+                if not role.is_active:
+                    raise RoleInactiveError()
 
             setting = await workspace_setting_repository.update(
                 db,

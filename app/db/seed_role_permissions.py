@@ -54,6 +54,7 @@ ROLE_PERMISSIONS = {
         "booking.read",
         "booking.create",
         "booking.cancel",
+        "dashboard.customer",
     ],
 }
 

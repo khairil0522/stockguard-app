@@ -25,21 +25,58 @@ Its main objectives are:
 - Provide secure and structured access control.
 - Maintain data integrity through database constraints and transaction handling.
 
+
+## ✨ Prerequisites
+
+StockGuard supports two development environments: Local Development and Docker.
+
+### Local Development
+
+| Software | Version / Requirement |
+|---|---|
+| Python | 3.14.6 |
+| PostgreSQL | Required |
+| Redis / Memurai | Required |
+| Node.js | 24.22.1 |
+| npm | 12.2.3 |
+| Git | Required |
+
+### Docker Environment
+
+| Software | Version |
+|---|---|
+| Docker | 29.10.1 |
+| Docker Compose | 5.8.1 |
+
+### Optional Tools
+
+| Software | Version |
+|---|---|
+| pgAdmin 4 | 9.18 |
+
+
 ## ✨ Features
 
-### Dashboard
 
-Admin dashboard statistics
-- [x] Stock movement chart
-- [x] Low-stock monitoring
+### Dashboard & Analytics
+
+- [x] Dashboard overview
+- [x] Total active products statistics
+- [x] Total on-hand stock statistics
+- [x] Reserved stock statistics
+- [x] Low-stock items statistics
+- [x] Stock movement chart with configurable period
+- [x] Low-stock product monitoring
 - [x] Recent activity monitoring
-- [x] Application health monitoring
 - [x] Product performance analytics
+- [x] Daily, weekly, monthly, and yearly performance periods
 - [x] Customer dashboard
 - [x] Outstanding booking tracking
 - [x] Customer purchase summary
 - [x] Active booking tracking
 - [x] Recent customer bookings
+- [x] Role-based dashboard component visibility
+- [x] Application health monitoring (SUPERADMIN only)
 
 ### Product Management
 
@@ -50,21 +87,15 @@ Admin dashboard statistics
 - [x] Update product information
 - [x] Soft delete products using `is_active`
 - [x] Reactivate inactive products
+- [x] Duplicate SKU prevention
 
 ### Product Image Storage
 
 - [x] Upload product image to private AWS S3 bucket
-- [x] Image validation (JPEG, PNG, WebP, Max size 5MB)
+- [x] Image validation (JPEG, PNG, WebP, maximum size 5MB)
 - [x] Store S3 object key in PostgreSQL
 - [x] Generate temporary presigned URL
 - [x] Delete product image without deleting product
-
-### Caching
-
-- [x] Redis integration
-- [x] Product list caching using cache-aside strategy
-- [x] Cache hit / miss handling
-- [x] Cache invalidation after product updates
 
 ### Inventory Management
 
@@ -74,9 +105,50 @@ Admin dashboard statistics
 - [x] Available stock calculation
 - [x] Reserved stock validation
 - [x] Stock movement history
+- [x] Stock adjustment reason tracking
+- [x] Previous and new stock tracking
 - [x] Database row locking using `SELECT FOR UPDATE`
+- [x] Prevent stock decrease below reserved quantity
+- [x] Inventory consistency validation
 
-### User Management & RBAC
+### Stock Reservation & Booking
+
+- [x] Booking creation
+- [x] Booking item management
+- [x] Stock reservation during booking
+- [x] Available stock validation
+- [x] Booking expiration timestamp
+- [x] Booking confirmation
+- [x] Booking cancellation
+- [x] Booking expiration logic
+- [x] Automatic reservation release on cancellation
+- [x] Automatic reservation release on expiration
+- [x] Customer booking ownership filtering
+- [x] Admin booking overview
+- [x] Booking retrieval with items
+- [x] Booking quantity consistency validation
+- [x] Reservation integrity validation
+- [x] Fraud/security detection during booking lifecycle
+- [x] Booking status management
+
+### Authentication & Authorization
+
+- [x] JWT-based authentication
+- [x] Authenticated user profile retrieval
+- [x] User registration
+- [x] User creation
+- [x] User retrieval
+- [x] User update
+- [x] User soft deactivation
+- [x] User blocking
+- [x] Role-Based Access Control (RBAC)
+- [x] Backend permission enforcement
+- [x] Role and permission assignment workflows
+- [x] Multi-role user support
+- [x] Protected system role handling
+- [x] SUPERADMIN wildcard permission support
+
+### User & Role Management
 
 - [x] User model
 - [x] Role model
@@ -85,32 +157,11 @@ Admin dashboard statistics
 - [x] Role-permission association model
 - [x] Customer profile model (`UserCustomer`)
 - [x] ORM relationships using SQLAlchemy
-- [x] Initial Alembic migration generated and reviewed
-- [x] UserCustomer Alembic migration applied
-- [x] User registration
-- [x] User authentication
-- [x] User creation
-- [x] User retrieval
-- [x] User update
-- [x] User soft deactivation
-- [x] Backend permission enforcement
-- [x] Role and permission assignment workflows
-- [x] RBAC audit logging
-- [x] Role assignment audit trail
-- [x] Role-permission assignment/removal audit trail
-- [x] User blocking
-
-### Role Management
-
-- [x] Role listing
-- [x] Role detail
+- [x] Role listing and detail retrieval
 - [x] Custom role creation
 - [x] Role update
 - [x] Role activation/deactivation
 - [x] Protected system role handling
-
-### Role-Permission Management
-
 - [x] Retrieve all permissions for a role
 - [x] Show permission assignment status
 - [x] Assign permissions to a role
@@ -118,23 +169,49 @@ Admin dashboard statistics
 - [x] Remove permissions from a role
 - [x] Prevent duplicate role-permission assignments
 - [x] Return `assigned=true/false` state for frontend dual-list UI
-- [x] Role management API
-- [x] User role assignment API
-- [x] Role-permission management API
-- [x] Permission assignment/removal
 
-### Audit Trail
+### Audit Trail & Security Monitoring
 
-- [x] Record important user and RBAC activities
-- [x] Audit role assignment and revocation
-- [x] Audit permission assignment and removal
+- [x] Record important user and business activities
+- [x] Authentication audit logging
+- [x] User activity and security audit logging
+- [x] Product audit logging
+- [x] Stock adjustment audit logging
+- [x] Booking audit logging
+- [x] RBAC audit logging
+- [x] Role assignment audit trail
+- [x] Role-permission assignment/removal audit trail
 - [x] Support `USER` and `SYSTEM` actors
 - [x] Store before/after state for audited changes
-- [x] Keep audit logging within the same transaction as the business operation
+- [x] Transaction-aware audit logging
 - [x] Security event logging
 - [x] Fraud detection event logging
 - [x] Audit severity classification
 - [x] Event metadata storage
+
+### Caching & Background Processing
+
+- [x] Redis integration
+- [x] Product list caching using cache-aside strategy
+- [x] Cache hit/miss handling
+- [x] Cache invalidation after product updates
+- [x] Booking cache invalidation
+- [x] Role-based booking cache invalidation
+- [x] APScheduler integration
+- [x] Automatic processing of expired pending bookings
+- [x] Reservation release during booking expiration
+
+### Workspace Settings
+
+- [x] Workspace settings API
+- [x] Retrieve workspace settings
+- [x] Update workspace settings
+- [x] Workspace name configuration
+- [x] Timezone configuration
+- [x] Currency configuration
+- [x] Low-stock threshold configuration
+- [x] Reservation expiration configuration
+- [x] Alert delivery preferences
 
 ### Data Validation & Integrity
 
@@ -145,28 +222,13 @@ Admin dashboard statistics
 - [x] Database constraints
 - [x] Transaction handling
 - [x] Row-level locking for concurrent stock adjustments
-
-### Reservation & Booking
-
-- [x] Booking creation
-- [x] Stock reservation during booking
-- [x] Booking item management
-- [x] Booking expiration timestamp
-- [x] Booking confirmation
-- [x] Booking cancellation
-- [x] Booking expiration logic
-- [x] Customer booking ownership filtering
-- [x] Admin booking overview
-- [x] Booking retrieval with items
-- [x] Booking quantity consistency validation
-- [x] Reservation integrity validation
-- [x] Fraud/security detection during booking lifecycle
-- [x] Automatic reservation release on cancellation
-- [x] Automatic reservation release on expiration
+- [x] Row-level locking for stock reservations
+- [x] Booking reservation consistency validation
 
 ### Frontend
 
-- [x] Dashboard
+- [x] Operational dashboard
+- [x] Customer dashboard
 - [x] Product listing
 - [x] Product creation
 - [x] Product detail
@@ -174,6 +236,7 @@ Admin dashboard statistics
 - [x] Product update
 - [x] Product deactivation (soft delete)
 - [x] Product reactivation
+- [x] Product image management
 - [x] Inventory overview
 - [x] Inventory detail
 - [x] Product-specific stock movement history
@@ -184,6 +247,10 @@ Admin dashboard statistics
 - [x] Submission loading state and double-submit prevention
 - [x] Success and error notifications
 - [x] Form reset after successful adjustment
+- [x] Role-based dashboard visibility
+- [x] Responsive dashboard layout
+- [x] Workspace settings interface
+
 
 ---
 
@@ -210,7 +277,8 @@ Admin dashboard statistics
 
 ## 🏗️ Architecture
 
-StockGuard follows a layered backend architecture with asynchronous database access to separate HTTP handling, business logic, and database operations.
+StockGuard follows a layered backend architecture using FastAPI and SQLAlchemy 2.0 asynchronous database access.
+The architecture separates HTTP request handling, business logic, database access, and external service integrations to maintain clear responsibilities between application components.
 
 ![StockGuard Software Architecture](docs/architecture.png)
 
@@ -222,7 +290,8 @@ The following diagram illustrates the end-to-end request and response flow from 
 
 ### Booking and Inventory Reservation Flow
 
-StockGuard uses database row-level locking with `SELECT FOR UPDATE` to prevent concurrent booking requests from reserving the same available inventory.
+StockGuard uses database row-level locking with `SELECT FOR UPDATE` to protect inventory consistency during concurrent booking requests.
+The inventory record is locked before checking available stock and updating the reserved quantity.
 
 ![Booking and Inventory Flow](docs/booking-inventory-flow.png)
 
@@ -232,13 +301,14 @@ StockGuard uses database row-level locking with `SELECT FOR UPDATE` to prevent c
 
 ### Product Image Request Flow
 
-Product images are handled through `ProductService` and delegated to `StorageService` for private storage in AWS S3.
+Product image operations are handled through ProductService and delegated to StorageService for private object storage operations in AWS S3.
 
 ![Product Image Request](docs/product-image-request.png)
 
-### Product Image metadata
+### Product Image Metadata
 
-Product image files are stored in AWS S3, while PostgreSQL stores only the `image_key` used to reference the corresponding object.
+Product image files are stored in AWS S3, while PostgreSQL stores the `image_key` used to reference the corresponding object.
+Temporary access is provided through presigned URLs.
 
 ![Product Image Metadata](docs/product-image-metadata.png)
 
@@ -248,25 +318,30 @@ StockGuard uses Redis as a cache layer for frequently accessed product list data
 
 ![Product Caching Data](docs/caching-data.png)
 
-The product list cache uses the products:all Redis key.
+The product list cache follows a cache-aside strategy:
 
-When product data is modified, the cache is invalidated after a successful database commit to prevent stale product data.
+1. Check whether the requested data exists in Redis.
+2. Return cached data when available.
+3. Retrieve data from PostgreSQL when the cache is missing.
+4. Store the retrieved data in Redis.
+5. Invalidate related cache entries after successful product write operations.
 
 ### Booking Business Logic
 
-Booking access rules are handled in the service layer rather than the router.
-
-The booking service determines the booking scope based on the authenticated user's role:
+Booking access rules and lifecycle operations are handled in the service layer rather than directly in the router.
+The booking service determines the booking scope based on the authenticated user's role.
 
 ![Booking Business Logic](docs/booking-business-logic.png)
 
-The router is responsible for request routing and passing the authenticated user's ID to the service. Business rules remain inside the service layer.
+The router is responsible for HTTP request routing, authentication dependencies, and passing the authenticated user's identity to the service layer.
+Business rules remain centralized in the service layer.
 
 ### Audit Trail Flow
 
 ![Audit Trail Flow](docs/audit-trail-flow.png)
 
-StockGuard records audit events at the Service Layer and persists the audit record together with the corresponding business changes within the same database transaction where applicable.
+StockGuard records audit events at the service layer.
+Audit records are persisted together with the corresponding business changes within the same database transaction where applicable. This helps maintain consistency between business operations and their audit records.
 
 
 ### Backend Responsibilities
@@ -281,7 +356,7 @@ StockGuard records audit events at the Service Layer and persists the audit reco
 | Repository | Encapsulates database queries and data-access operations |
 | Model | Database structure and relationships |
 | Database | Persistent data storage |
-| Errors | List of Error when the application catch Exceptions |
+| Errors | Centralized application exception handling and error responses |
 | Storage Service | Handles object storage operations such as upload, delete, and presigned URL generation |
 | Cache Layer | Handles Redis caching and cache invalidation for frequently accessed data |
 
@@ -342,20 +417,24 @@ inventory = await db.scalar(
 #### Transaction Handling Convention
 
 StockGuard uses explicit transaction handling for service-layer write operations.
-
-For protected CRUD endpoints that use `require_permission(...)`, avoid opening a new transaction with `async with db.begin()` because the authorization dependency may already perform database queries using the same `AsyncSession`.
-
-For simple write operations, use:
+For simple write operations, the application uses:
 
 ```python
 db.add(entity)
 await db.commit()
 await db.refresh(entity)
-
-For read-only operations, no explicit transaction management is required.
-
-async with db.begin() should be reserved for operations that require multiple database changes to succeed or fail atomically as a single transaction.
 ```
+
+For operations involving multiple related database changes that must succeed or fail together, the application uses an explicit transaction boundary:
+
+```python
+async with db.begin():
+    ...
+```
+
+For protected CRUD endpoints that use require_permission(...), avoid opening a new transaction with async with db.begin() when the authorization dependency has already executed database queries using the same AsyncSession.
+
+Transaction handling must therefore account for the session's existing transaction state and the atomicity requirements of each business operation.
 
 
 ---
@@ -364,41 +443,43 @@ async with db.begin() should be reserved for operations that require multiple da
 
 ### Product
 
-Stores product information such as:
-
-- Product ID
-- SKU
-- Product name
-- Description
-- Unit price
-- Active status
-- Image key
-
-Products use soft deactivation through the `is_active` field.
-
-Product status is managed through:
-
-```text
-PATCH /products/{product_id}/status
-```
-
-with an explicit status value:
-
-```json
-{
-  "is_active": false
-}
-```
-
-### Inventory
-
-Maintains the current stock position of each product.
+Products represent items managed by the inventory system.
+Each product contains information such as:
 
 | Field | Description |
 |---|---|
+| `id` | Unique product identifier |
+| `sku` | Unique product SKU |
+| `name` | Product name |
+| `unit_price` | Product unit price |
+| `min_stock` | Minimum stock threshold |
+| `description` | Optional product description |
+| `is_active` | Product activation status |
+| `image_key` | Optional image storage key |
+| `created_at` | Creation timestamp |
+| `updated_at` | Last updated timestamp |
+
+Database constraints enforce:
+
+```sql
+unit_price >= 0
+min_stock >= 0
+```
+
+Products support soft deactivation through the `is_active` field. Deactivated products remain stored in the database.
+Product images are referenced through `image_key`, which stores the image storage key rather than the image URL.
+
+### Inventory
+
+Inventory stores stock information for each product.
+
+| Field | Description |
+|---|---|
+| `product_id` | Product reference and primary key |
 | `on_hand` | Physical stock quantity |
 | `reserved_qty` | Quantity reserved for transactions |
 | `available_qty` | Stock available for new reservations |
+| `updated_at` | Last updated timestamp |
 
 Available stock is calculated using:
 
@@ -406,80 +487,114 @@ Available stock is calculated using:
 available_qty = on_hand - reserved_qty
 ```
 
+`available_qty` is a Python property, not a database column.
+Database constraints enforce the following rules:
+
+```sql
+on_hand >= 0
+reserved_qty >= 0
+reserved_qty <= on_hand
+```
+
 ### StockMovement
 
-Records inventory changes, including:
+Stock movements record inventory adjustments and provide a historical record of stock changes.
+Each movement contains:
 
-- Movement type (`INCREASE` / `DECREASE`)
-- Quantity
-- Previous stock
-- New stock
-- Available stock
-- Reason for adjustment
+| Field | Description |
+|---|---|
+| `id` | Unique movement identifier |
+| `product_id` | Reference to affected product |
+| `movement_type` | Type of stock movement |
+| `quantity` | Adjusted quantity |
+| `previous_on_hand` | Stock quantity before adjustment |
+| `new_on_hand` | Stock quantity after adjustment |
+| `reason` | Reason for the adjustment |
+| `created_at` | Movement creation timestamp |
+
+Supported movement types in the application include INCREASE and DECREASE.
+Database constraints enforce:
+
+```sql
+quantity > 0
+previous_on_hand >= 0
+new_on_hand >= 0
+```
 
 ### Booking
 
-A `Booking` represents a customer reservation for one or more products.
-
+A booking represents a product reservation made by a customer.
 Each booking contains:
 
-- `booking_code`
-- `booking_status`
-- `user_id`
-- `expired_at`
-- `created_at`
-- `updated_at`
+| Field | Description |
+|---|---|
+| `id` | Unique booking identifier |
+| `user_id` | User who owns the booking |
+| `booking_code` | Unique booking reference |
+| `booking_status` | Current booking status |
+| `expired_at` | Booking expiration timestamp |
+| `created_by` | User who performed the booking creation  |
+| `created_at` | Creation timestamp |
+| `updated_at` | Last updated timestamp |
 
 Booking statuses:
 
-```text
-PENDING
-CONFIRMED
-CANCELLED
-EXPIRED
+- `PENDING`
+- `CONFIRMED`
+- `CANCELLED`
+- `EXPIRED`
+
+### Booking Items 
+
+Booking Items represent individual products included in a booking.
+
+| Field | Description |
+|---|---|
+| `id` | Unique booking item identifier |
+| `booking_id` | Reference to the parent booking |
+| `product_id` | Reference to the reserved product |
+| `qty` | Reserved quantity |
+| `unit_price` | Product price captured at booking time |
+| `created_at` | Creation timestamp |
+| `updated_at` | Last updated timestamp |
+
+Database constraints enforce:
+
+```sql
+qty > 0
+unit_price >= 0
 ```
 
-A booking can contain multiple BookingItem records.
+The unit_price field preserves the product price at the time the booking is created.
 
-Each booking item stores:
-- product_id
-- qty
-- unit_price
+### Booking and Inventory Flow
 
-The unit_price is stored at booking time to preserve the price used for the transaction.
+Booking creation:
+1. Lock the relevant inventory row.
+2. Check available stock.
+3. Validate the requested quantity.
+4. Increase reserved_qty.
+5. Create the booking and its booking items within a database transaction.
 
-Booking & Inventory Reservation
-When a booking is created:
+Booking confirmation:
+1. Lock the relevant inventory rows.
+2. Reduce reserved_qty.
+3. Reduce on_hand.
+4. Update the booking status to CONFIRMED.
 
-Booking
-   ↓
-Lock Inventory Row
-   ↓
-Check Available Stock
-   ↓
-Increase reserved_qty
-   ↓
-Create BookingItem
+Booking cancellation or expiration:
+1. Release the reserved quantity.
+2. Reduce reserved_qty.
+3. Update the booking status accordingly.
 
-Available stock is calculated as:
-available_qty = on_hand - reserved_qty
+These operations maintain inventory consistency during concurrent booking requests.
 
-When a booking is confirmed:
-reserved_qty -= qty
-on_hand      -= qty
+### User Management & Role-Based Access Control (RBAC)
 
-When a booking is cancelled or expired:
-reserved_qty -= qty
+The RBAC system controls access to application resources through roles and permissions.
 
-This prevents reserved inventory from being consumed or released incorrectly during the booking lifecycle.
-
-### User Management & RBAC
-
-StockGuard uses a Role-Based Access Control (RBAC) foundation.
-
-The current design separates user identity, role assignment, and permission definitions.
-
-| Model | Responsibility |  
+Core entities:
+| Model | Responsibility |
 |---|---|
 | `User` | Stores user identity and authentication-related data |
 | `Role` | Defines user roles such as ADMIN, STAFF, and CUSTOMER |
@@ -487,46 +602,115 @@ The current design separates user identity, role assignment, and permission defi
 | `UserRole` | Associates users with roles |
 | `RolePermission` | Associates roles with permissions |
 
-The association tables use composite primary keys to prevent duplicate assignments.
+Association tables connect users to roles and roles to permissions.
 
-The `UserRole` model also records:
+`User`
+Users represent application accounts.
 
-- `assigned_by`: User who assigned the role
-- `assigned_at`: Role assignment timestamp
+| Field | Description |
+|---|---|
+| `id` | Unique user identifier |
+| `username` | Unique username |
+| `email` | Unique email address |
+| `full_name` | User's full name |
+| `password_hash` | Hashed password |
+| `is_active` | Account activation status |
+| `is_block` | Account blocking status |
+| `created_by` | User who created the account |
+| `avatar_key` | Optional avatar storage key |
+| `avatar_color` | Optional avatar color |
+| `created_at` | Creation timestamp |
+| `updated_at` | Last updated timestamp |
 
-The current ORM relationships use SQLAlchemy `relationship()` and `back_populates` to support bidirectional object navigation.
+Users can have assigned roles and an optional customer profile.
 
-### AuditLog
+`Role`
+Roles group permissions and determine the level of access granted to users.
+| Field | Description |
+|---|---|
+| `id` | Unique role identifier |
+| `name` | Unique role name |
+| `description` | Optional role description |
+| `is_active` | Role activation status |
+| `is_system` | Indicates a system-defined role |
+| `created_at` | Creation timestamp |
+| `updated_at` | Last updated timestamp |
 
-`AuditLog` records important business and security-related activities performed by users or system processes.
+`Permission`
+Permissions represent individual application access capabilities.
+| Field | Description |
+|---|---|
+| `id` | Unique permission identifier |
+| `code` | Unique permission code |
+| `name` | Permission name |
+| `description` | Optional permission description |
+| `created_at` | Creation timestamp |
 
-Audit records can capture:
+`UserRole`
+The user_roles association model connects users with roles.
 
-- Actor type (`USER` / `SYSTEM`)
-- User ID when applicable
-- Event type
-- Action
-- Target entity
-- Target entity ID
-- Before state
-- After state
-- Severity
-- Event metadata
-- Timestamp
+It also records:
+
+- `assigned_by`: User who assigned the role.
+- `assigned_at`: Role assignment timestamp.
+
+The combination of `user_id` and `role_id` forms the composite primary key.
+
+`RolePermission`
+
+The role_permissions association model connects roles with permissions.
+The combination of `role_id` and `permission_id` forms the composite primary key.
+Foreign key relationships use cascading deletion for role and permission associations.
+
+### Audit Trail
+
+The audit trail records important application activities and changes.
+It provides traceability for user actions and system-generated events, supporting operational monitoring and accountability.
+
+Each audit record contains:
+| Field | Description |
+|---|---|
+| `id` | Unique audit record identifier |
+| `actor_type` | Actor category: USER or SYSTEM |
+| `user_id` | Associated user, when applicable |
+| `event_type` | ACTIVITY, SECURITY, or FRAUD |
+| `action` | Recorded action |
+| `entity_type` | Affected entity type |
+| `entity_id` | Affected entity identifier |
+| `description` | Optional event description |
+| `event_metadata` | Optional JSONB event metadata |
+| `severity` | INFO, LOW, MEDIUM, HIGH, or CRITICAL |
+| `created_at` | Event timestamp |
+
+Audit records support traceability of user activities and system-generated events.
 
 ### WorkspaceSetting
 
-`WorkspaceSetting` stores workspace-level configuration for the StockGuard application.
+Workspace settings store application-wide configuration. Settings are organized into General, Inventory, Notifications, Access & Security, and System categories.
+The model uses an integer primary key with a default value of 1.
 
-Settings include:
+| Category | Configuration |
+|---|---|
+| General | Workspace name, contact email, timezone, language, date format, currency |
+| Inventory | Default warehouse, SKU prefix, low-stock threshold, stock control, reservation expiration |
+| Notification | Low-stock alerts, Booking updates, stock-adjustment summaries, security alerts, delivery method |
+| Access and security | Default role, session timeout, two-step verification, permission change logging |
+| System | Activity log retention, default landing page, demo data visibility |
 
-- General workspace configuration
-- Inventory defaults
-- Notification preferences
-- Access and security settings
-- System preferences
+### Customer Profile 
 
-The workspace settings table uses a singleton record with a fixed ID.
+Customer profiles store additional customer information associated with application users.
+| Field | Description |
+|---|---|
+| `id` | Unique customer profile identifier |
+| `user_id` | Unique reference to the associated user |
+| `phone_number` | Optional contact number |
+| `address` | Optional customer address |
+| `company_name` | Optional company name |
+| `created_at` | Creation timestamp |
+| `updated_at` | Last updated timestamp |
+
+Each user can have at most one customer profile through a one-to-one relationship.
 
 ## Authentication & Authorization
 
@@ -534,11 +718,13 @@ StockGuard uses JWT-based authentication and backend-enforced authorization.
 
 ### Authentication
 
-- `POST /api/v1/auth/login` — authenticate user and obtain JWT access token.
-- `GET /api/v1/auth/me` — retrieve the currently authenticated user.
-- `GET /api/v1/auth/roles` — retrieve roles assigned to the authenticated user.
-- `GET /api/v1/auth/permissions` — retrieve permissions available to the authenticated user.
-- `POST /api/v1/auth/register` — register new user for customer role on purpose.
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/login` | Authenticate user and obtain JWT access token |
+| POST | `/auth/register` | Register new customer |
+| GET | `/auth/me` | Get authenticated user information |
+| GET | `/auth/roles` | Get authenticated user's roles |
+| GET | `/auth/permissions` | Get authenticated user's permissions |
 
 Authentication uses the HTTP Bearer token scheme.
 
@@ -578,23 +764,18 @@ A customer profile belongs to one `User`, while each `User` can have zero or one
 
 Base URL:
 
-```text
-Local
-http://localhost:8000/api/v1
-
-Docker
-http://localhost:8001/api/v1
-```
+- **Local:** `http://localhost:8000/api/v1`
+- **Docker:** `http://localhost:8001/api/v1`
 
 ### Authentication
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/v1/auth/login` | Authenticate user and obtain JWT access token |
-| POST | `/api/v1/auth/register` | Register new customer |
-| GET | `/api/v1/auth/me` | Get authenticated user information |
-| GET | `/api/v1/auth/roles` | Get authenticated user's roles |
-| GET | `/api/v1/auth/permissions` | Get authenticated user's permissions
+| POST | `/auth/login` | Authenticate user and obtain JWT access token |
+| POST | `/auth/register` | Register new customer |
+| GET | `/auth/me` | Get authenticated user information |
+| GET | `/auth/roles` | Get authenticated user's roles |
+| GET | `/auth/permissions` | Get authenticated user's permissions |
 
 ### Role Management
 
@@ -627,15 +808,14 @@ http://localhost:8001/api/v1
 Product deactivation is implemented as a soft delete using `is_active`.
 
 ### Product Caching
-```text
+
 `GET /products` uses Redis caching for the product list.
 
 The cache follows a cache-aside strategy:
 
 - Cache hit returns data directly from Redis.
 - Cache miss retrieves data from PostgreSQL and stores the result in Redis.
-- Product write operations invalidate the `products:all` cache after a successful database commit.
-```
+- Product write operations invalidate the `products:page={page}:size={limit}` and `products:keys` cache entries after a successful database commit.
 
 ### Product Image Endpoints
 | Method | Endpoint | Description |
@@ -680,7 +860,7 @@ Stock adjustments are validated against inventory state to prevent invalid stock
 Booking behavior:
 
 - `CUSTOMER` can only retrieve their own bookings.
-- `ADMIN` and higher-level roles can retrieve all bookings.
+- `ADMIN` and `SUPERADMIN` can retrieve all bookings.
 - Booking creation automatically reserves inventory.
 - Booking confirmation converts reserved stock into consumed stock.
 - Booking cancellation releases reserved stock.
@@ -714,7 +894,7 @@ Booking behavior:
 | GET | `/dashboard/stock-movement` | `dashboard.read` | Retrieve stock movement chart data |
 | GET | `/dashboard/low-stock` | `dashboard.read` | Retrieve low-stock products |
 | GET | `/dashboard/recent-activities` | `dashboard.read` | Retrieve recent audit activities |
-| GET | `/dashboard/health` | `dashboard.read` | Retrieve application health status |
+| GET | `/dashboard/health` | `dashboard.manage` | Retrieve application health status |
 | GET | `/dashboard/product-performance` | `dashboard.read` | Retrieve product sales performance |
 | GET | `/dashboard/customer` | `dashboard.customer` | Retrieve customer dashboard data |
 
@@ -747,7 +927,7 @@ Database transactions are used for stock adjustments and other operations that r
 
 ```python
 async with db.begin():
-    ...
+    # Perform related database operations
 ```
 > **Transaction convention:** Simple protected CRUD operations use explicit `commit()` and `refresh()` after database writes. `async with db.begin()` is reserved for operations that require an explicit atomic transaction boundary, such as multi-step inventory operations.
 
@@ -791,7 +971,11 @@ StockGuard supports a containerized development environment using Docker Compose
 | PostgreSQL | `stockguard-postgres` | `5433` | `5432` |
 | Redis | `stockguard-redis` | `6379` | `6379` |
 
-Use ENV PYTHONUNBUFFERED=1 in the Dockerfile to disable buffering for Python's standard output (stdout and stderr) and ensure logs are emitted in real-time.
+Add the following instruction to the Dockerfile to disable Python output buffering and ensure logs are emitted in real time:
+
+```dockerfile
+ENV PYTHONUNBUFFERED=1
+```
 
 ### Service Communication
 
@@ -811,8 +995,8 @@ StockGuard uses APScheduler to automatically process expired pending bookings.
 
 The scheduler periodically checks bookings where:
 
-- `booking_status = PENDING`
-- `expired_at <= current UTC time`
+- `booking_status` is `PENDING`.
+- `expired_at` is earlier than or equal to the current UTC time.
 
 When a booking expires:
 
@@ -828,33 +1012,31 @@ The scheduler has been verified in both local and Docker environments.
 
 ## 🖥️ Running the Application
 
-### Backend
+### Local Development
+
+#### Backend Setup
+
+Make sure PostgreSQL and Redis are running before starting the backend.
+
+Create a Python virtual environment:
 
 ```bash
-docker compose build
-docker compose up -d --build
-docker compose ps
-docker compose logs -f api
+python -m venv venv
 ```
 
-API : http://localhost:8001
+Activate the virtual environment:
 
-Swagger Documentation : http://localhost:8001/docs
-
-Stop the service
 ```bash
-docker compose down
+venv\Scripts\activate
 ```
 
-Do not use docker compose down -v when persistent PostgreSQL data needs to be preserved.
-
-Install dependencies:
+Install the required dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Configure your environment variables in `.env` according to your database configuration and AWS S3 policy.
+Configure the required environment variables in the `.env` file.
 
 Run database migrations:
 
@@ -862,57 +1044,94 @@ Run database migrations:
 alembic upgrade head
 ```
 
-Start the FastAPI server:
+Start the FastAPI development server:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Backend API:
+The backend API will be available at:
 
-```text
-Local
-http://localhost:8000 
+- API: `http://localhost:8000`
+- Swagger UI: `http://localhost:8000/docs`
 
-Docker
-http://localhost:8001
-```
+#### Frontend Setup
 
-Swagger documentation:
-
-```text
-Local
-http://localhost:8000/docs
-
-Docker
-http://localhost:8001/docs
-```
-
-### Frontend
-
+Make sure the backend API is running before starting the frontend.
 Navigate to the frontend directory:
 
 ```bash
 cd frontend
 ```
 
-Install dependencies:
+Install the required dependencies:
 
 ```bash
 npm install
 ```
 
-Start the development server:
+Start the Vite development server:
 
 ```bash
 npm run dev
 ```
 
-Frontend:
+The frontend application will be available at:
+- Frontend: `http://localhost:5173`
 
-```text
-http://localhost:5173
+### Docker Environment
+
+Build and start the application using Docker Compose:
+
+```bash
+docker compose up -d --build
 ```
+
+Check running containers:
+
+```bash
+docker compose ps
+```
+
+View backend API logs:
+
+```bash
+docker compose logs -f api
+```
+
+The backend API will be available at:
+
+- API: `http://localhost:8001`
+- Swagger UI: `http://localhost:8001/docs`
+
+To stop the services:
+
+```bash
+docker compose down
+```
+
+> **Note:** Do not use `docker compose down -v` if you want to preserve PostgreSQL data stored in Docker volumes.
+
+#### Environment Variables
+
+Create a `.env` file in the backend root directory and configure the following environment variables:
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection URL. |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT access token expiration time in minutes. |
+| `JWT_SECRET_KEY` | Secret key used to sign and verify JWT access tokens. |
+| `JWT_ALGORITHM` | Algorithm used for JWT signing and verification. |
+| `POSTGRES_PASSWORD` | PostgreSQL database password. |
+| `AWS_ACCESS_KEY_ID` | AWS access key ID for S3 integration. |
+| `AWS_SECRET_ACCESS_KEY` | AWS secret access key for S3 integration. |
+| `AWS_REGION` | AWS region where the S3 bucket is located. |
+| `AWS_S3_BUCKET` | S3 bucket name used for product image storage. |
+| `REDIS_URL` | Redis connection URL used for caching. |
+
+Use `.env.example` as a reference when configuring the environment.
+
+Never commit actual credentials, secret keys, or passwords to version control.
 
 ---
 
@@ -1007,7 +1226,6 @@ http://localhost:5173
 - [x] Scheduler execution verified in Docker environment
 - [x] Booking lifecycle implementation
 - [x] Booking lifecycle security validation
-- [x] Booking expiration scheduler
 
 ### Dashboard & Workspace
 

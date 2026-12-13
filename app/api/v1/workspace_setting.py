@@ -20,7 +20,7 @@ DB_SESSION_DEPENDENCY = Depends(get_db)
 @router.get(
     "",
     response_model=WorkspaceSettingResponse,
-    dependencies=[Depends(require_permission("dashboard.manage"))],
+    dependencies=[Depends(require_permission("settings.manage"))],
 )
 async def get_settings(
     db: AsyncSession = DB_SESSION_DEPENDENCY,
@@ -31,7 +31,7 @@ async def get_settings(
 @router.patch(
     "",
     response_model=WorkspaceSettingResponse,
-    dependencies=[Depends(require_permission("dashboard.manage"))],
+    dependencies=[Depends(require_permission("settings.manage"))],
 )
 async def update_settings(
     payload: WorkspaceSettingUpdate,

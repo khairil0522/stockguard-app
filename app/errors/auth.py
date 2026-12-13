@@ -19,6 +19,11 @@ class RoleNotFoundError(AppError):
     detail = "Role not found"
     error_code = "ROLE_NOT_FOUND"
 
+class RoleInactiveError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    detail = "Inactive role cannot be assigned as default."
+    error_code = "ROLE_INACTIVE"
+
 class RoleAlreadyError(AppError):
     status_code = status.HTTP_409_CONFLICT
     detail = "Role has been already Used"
@@ -43,6 +48,11 @@ class RoleInUseError(AppError):
     status_code = status.HTTP_409_CONFLICT
     detail = "Role is currently assigned to one or more users."
     error_code = "ROLE_USE_ISSUE"
+
+class RoleUsedAsDefaultError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    detail = "Role is currently configured as the default role."
+    error_code = "ROLE_USED_AS_DEFAULT"
 
 # Permission Error List
 class PermissionNotFoundError(AppError):

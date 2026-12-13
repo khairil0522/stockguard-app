@@ -1,5 +1,6 @@
 import apiClient from "./apiClients";
 
+
 // Get Role List
 export async function fetchRoles(
     page = 1,
@@ -69,5 +70,11 @@ export async function updateRoleStatus(roleId, isActive) {
         }
     );
 
+    return response.data;
+}
+
+//LOV
+export async function fetchLOVRoles() {
+    const response = await apiClient.get("/roles/lov");
     return response.data;
 }

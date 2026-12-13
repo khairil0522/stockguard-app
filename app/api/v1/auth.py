@@ -21,6 +21,7 @@ from app.schemas.auth import (
     LoginResponse,
     RegisterRequest,
     RegisterResponse,
+    UpdateProfileRequest,
     UserMeResponse,
 )
 from app.services.auth_service import auth_service
@@ -79,14 +80,40 @@ async def login_user(
 @router.get("/me", response_model=UserMeResponse)
 async def get_me(
     current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    return {
-        "id": str(current_user.id),
-        "username": current_user.username,
-        "email": current_user.email,
-        "full_name": current_user.full_name,
-        "is_active": current_user.is_active,
-    }
+    user = await auth_service.get_profile(db, current_user.id)
+
+    return auth_service.build_user_profile_response(user)
+
+
+@router.patch("/me", response_model=UserMeResponse)
+async def update_me(
+    payload: UpdateProfileRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    try:
+        updated_user = await auth_service.update_profile(
+            db,
+            current_user.id,
+            payload,
+        )
+
+        return auth_service.build_user_profile_response(updated_user)
+
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=403,
+            detail=str(exc),
+        )
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
+        )
+
 
 @router.get("/roles")
 async def get_my_roles(

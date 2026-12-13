@@ -352,3 +352,22 @@ async def unblock_user(
             status_code=exc.status_code,
             detail=exc.detail,
         )
+
+
+@router.delete(
+    "/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_permission("user.delete"))],
+)
+async def delete_role(
+    user_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    try:
+        await user_service.delete(db, user_id)
+
+    except UserNotFoundError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+        )

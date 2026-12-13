@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.role_permissions import RolePermission
 from app.models.roles import Role
+from app.models.user_roles import UserRole
 
 
 class RoleRepository:
@@ -181,6 +182,21 @@ class RoleRepository:
         result = await db.execute(query)
 
         return result.all()
+
+
+    async def has_role( self, db: AsyncSession, user_id: UUID, role_name: str) -> bool:
+        statement = (
+            select(UserRole.role_id)
+            .join(Role, Role.id == UserRole.role_id)
+            .where(
+                UserRole.user_id == user_id,
+                Role.name == role_name,
+            )
+        )
+
+        result = await db.scalar(statement)
+
+        return result is not None
 
 
 role_repository = RoleRepository()

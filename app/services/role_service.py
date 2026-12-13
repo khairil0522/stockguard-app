@@ -8,9 +8,11 @@ from app.errors.auth import (
     RoleInUseError,
     RoleNotFoundError,
     RoleProtectedError,
+    RoleUsedAsDefaultError,
 )
 from app.models.roles import Role
 from app.repositories.role_repository import role_repository
+from app.repositories.workspace_setting_repository import workspace_setting_repository
 from app.schemas.role import (
     RoleCreate,
     RoleListResponse,
@@ -139,6 +141,12 @@ class RoleService:
         if role.is_system:
             raise RoleProtectedError()
 
+        if not is_active:
+            setting = await workspace_setting_repository.get(db)
+
+            if setting and setting.default_role_id == role_id:
+                raise RoleUsedAsDefaultError()
+
         role.is_active = is_active
 
         await db.commit()
@@ -155,6 +163,11 @@ class RoleService:
 
         if role.is_system:
             raise RoleProtectedError()
+
+        setting = await workspace_setting_repository.get(db)
+
+        if setting and setting.default_role_id == role_id:
+            raise RoleUsedAsDefaultError()
 
         if await role_repository.has_users(db, role_id):
             raise RoleInUseError()
