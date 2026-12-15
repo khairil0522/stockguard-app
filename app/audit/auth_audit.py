@@ -75,3 +75,34 @@ class AuthAudit:
                 "reason": reason,
             },
         )
+
+    async def password_changed(self, user_id, username):
+        await AuditLogService.log(
+            self.db,
+            actor_type="USER",
+            user_id=user_id,
+            event_type="SECURITY",
+            action="PASSWORD_CHANGED",
+            entity_type="USER",
+            entity_id=user_id,
+            description=f"User {username} changed their password",
+            severity="INFO",
+        )
+
+
+    async def password_change_failed(self, user_id, username, reason):
+        await AuditLogService.log(
+            self.db,
+            actor_type="USER",
+            user_id=user_id,
+            event_type="SECURITY",
+            action="PASSWORD_CHANGE_FAILED",
+            entity_type="USER",
+            entity_id=user_id,
+            description="User password change failed",
+            severity="LOW",
+            event_metadata={
+                "username": username,
+                "reason": reason,
+            },
+        )        

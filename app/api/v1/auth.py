@@ -17,6 +17,7 @@ from app.errors.auth import (
 )
 from app.models.users import User
 from app.schemas.auth import (
+    ChangePasswordRequest,
     LoginRequest,
     LoginResponse,
     RegisterRequest,
@@ -52,7 +53,7 @@ async def register_user(
         raise HTTPException(
             status_code=exc.status_code,
             detail=exc.detail,
-        ) 
+        )
 
 
 @router.post("/login", response_model=LoginResponse)
@@ -111,6 +112,31 @@ async def update_me(
     except ValueError as exc:
         raise HTTPException(
             status_code=422,
+            detail=str(exc),
+        )
+
+
+@router.patch("/change-password")
+async def change_password(
+    payload: ChangePasswordRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    try:
+        await auth_service.change_password(
+            db,
+            current_user.id,
+            payload.current_password,
+            payload.new_password,
+        )
+
+        return {
+            "message": "Password changed successfully."
+        }
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
             detail=str(exc),
         )
 

@@ -42,7 +42,6 @@ ROLE_PERMISSIONS = {
         "stock.history.read",
         "booking.read",
         "booking.create",
-        "booking.update",
         "booking.confirm",
         "booking.cancel",
         "booking.complete",
@@ -55,6 +54,7 @@ ROLE_PERMISSIONS = {
         "booking.create",
         "booking.cancel",
         "dashboard.customer",
+        "product.customer"
     ],
 }
 
@@ -85,7 +85,11 @@ async def seed_role_permissions():
 
             # SUPER_ADMIN mendapatkan seluruh permission.
             if permission_codes == "*":
-                codes = permission_by_code.keys()
+                codes = [
+                    code
+                    for code in permission_by_code
+                    if "customer" not in code.lower()
+                ]
             else:
                 codes = permission_codes
 

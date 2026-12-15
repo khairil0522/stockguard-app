@@ -147,6 +147,15 @@ StockGuard supports two development environments: Local Development and Docker.
 - [x] Multi-role user support
 - [x] Protected system role handling
 - [x] SUPERADMIN wildcard permission support
+- [x] Public customer registration
+- [x] Profile management
+- [x] Avatar selection
+- [x] Change password
+- [x] Authentication audit logging
+- [ ] Forgot password
+- [ ] Remember me
+- [ ] Password reset via email
+- [ ] Security Notification
 
 ### User & Role Management
 
@@ -250,7 +259,17 @@ StockGuard supports two development environments: Local Development and Docker.
 - [x] Role-based dashboard visibility
 - [x] Responsive dashboard layout
 - [x] Workspace settings interface
-
+- [x] User registration interface
+- [x] Customer product catalog
+- [x] User profile management
+- [x] Profile information update
+- [x] Avatar selection with local assets
+- [x] Avatar synchronization between Profile and Header
+- [x] Change Password interface
+- [x] Password visibility toggle
+- [x] Responsive profile layout
+- [x] Standalone error pages (403, 404, 500, 503)
+- [x] Protected frontend routes based on authentication and permissions
 
 ---
 
@@ -725,6 +744,8 @@ StockGuard uses JWT-based authentication and backend-enforced authorization.
 | GET | `/auth/me` | Get authenticated user information |
 | GET | `/auth/roles` | Get authenticated user's roles |
 | GET | `/auth/permissions` | Get authenticated user's permissions |
+| PATCH | `/auth/me` | Update authenticated user profile |
+| PATCH | `/auth/change-password` | Change authenticated user's password |
 
 Authentication uses the HTTP Bearer token scheme.
 
@@ -776,6 +797,8 @@ Base URL:
 | GET | `/auth/me` | Get authenticated user information |
 | GET | `/auth/roles` | Get authenticated user's roles |
 | GET | `/auth/permissions` | Get authenticated user's permissions |
+| PATCH | `/auth/me` | Update authenticated user profile |
+| PATCH | `/auth/change-password` | Change authenticated user's password |
 
 ### Role Management
 
@@ -1207,6 +1230,15 @@ Never commit actual credentials, secret keys, or passwords to version control.
 - [x] Role assignment audit trail
 - [x] Role-permission assignment/removal audit trail
 - [x] User blocking
+- [x] Customer registration page
+- [x] Profile management page
+- [x] Profile update integration
+- [x] Avatar selection using local assets
+- [x] Avatar synchronization between Profile and Header
+- [x] Change password functionality
+- [x] Frontend route protection using permissions
+- [x] Role-based sidebar menu visibility
+- [x] Standalone authorization and error pages (403, 404, 500, 503)
 - [ ] Extended audit logging for remaining business modules
 
 ### Reservation & Booking
@@ -1266,6 +1298,11 @@ StockGuard is also a practical engineering project focused on:
 - Repository pattern for database access separation
 - Domain-oriented data access
 - Redis caching and cache invalidation
+- Profile management
+- Avatar selection
+- Change password
+- Customer catalog
+- Frontend authentication
 
 ---
 
@@ -1288,6 +1325,9 @@ Redis caching has been implemented for frequently accessed Product data using a 
 The Product list cache uses the `products:page={page}:size={limit}` Redis key and `products:keys`. Cache invalidation is performed after successful Product write operations to prevent stale cached data.
 
 Docker Compose has also been configured to run the FastAPI API, PostgreSQL, and Redis services as a containerized development environment.
+
+The frontend authentication and user management features have also been implemented, including customer registration, profile management, avatar selection and synchronization, and change password functionality. Frontend route protection is integrated with the backend RBAC system, using role-based menu visibility and permission-based access control.
+
 ---
 
 *Built with Python, FastAPI, PostgreSQL, AWS S3, Boto3, Docker, Redis and React.*

@@ -36,11 +36,13 @@ class DashboardService:
 
 
     async def get_low_stock_items(self, db: AsyncSession) -> dict:
-        items = await dashboard_repository.get_low_stock_items(db)
+        result = await dashboard_repository.get_low_stock_items(
+            db=db,
+            page=1,
+            limit=5,
+        )
 
-        return {
-            "items": items,
-        }
+        return result
 
 
     async def get_recent_activities(self, db: AsyncSession) -> dict:

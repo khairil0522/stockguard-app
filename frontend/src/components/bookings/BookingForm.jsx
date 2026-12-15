@@ -70,8 +70,6 @@ export default function BookingForm({ onSubmit, onCancel }) {
         const loadCustomers = async () => {
             try {
                 const customerList = await fetchCustomerLov();
-
-                console.log("CUSTOMER LOV:", customerList);
                 setCustomers(customerList);
             } catch (error) {
                 console.error("Failed to fetch customer LOV:", error);

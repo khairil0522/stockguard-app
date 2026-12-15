@@ -6,15 +6,15 @@ from pydantic import BaseModel, ConfigDict
 
 class AuditLogRead(BaseModel):
     id: UUID
+    actor: str
     actor_type: str
     user_id: UUID | None
     event_type: str
     action: str
-    entity_type: str
+    entity_type: str | None
     entity_id: UUID | None
+    description: str | None
     created_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
 
 class AuditLogResponse(BaseModel):
     logs: list[AuditLogRead]

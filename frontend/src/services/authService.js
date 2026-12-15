@@ -9,6 +9,20 @@ const login = async (username, password) => {
   return response.data;
 };
 
+const register = async (payload) => {
+  const response = await apiClient.post("/auth/register", payload);
+  return response.data;
+};
+
+const changePassword = async (payload) => {
+    const response = await apiClient.patch(
+        "/auth/change-password",
+        payload
+    );
+
+    return response.data;
+};
+
 const getMe = async () => {
   const response = await apiClient.get("/auth/me");
 
@@ -27,9 +41,17 @@ const getPermissions = async () => {
   return response.data;
 };
 
+const updateMe = async (payload) => {
+  const response = await apiClient.patch("/auth/me", payload);
+  return response.data;
+};
+
 export default {
   login,
   getMe,
   getRoles,
   getPermissions,
+  updateMe,
+  register,
+  changePassword,
 };

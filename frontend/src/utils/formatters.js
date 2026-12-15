@@ -1,17 +1,11 @@
 // src/utils/formatters.js
 
-export function formatPrice(value) {
-  const numbers = String(value ?? "").replace(/\D/g, "");
-
-  if (!numbers) {
-    return "";
-  }
-
-  return numbers.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
+export const formatNumber = (value) => {
+    return Number(value ?? 0).toLocaleString("id-ID");
+};
 
 export function formatCurrency(value, currency = "IDR") {
-  return Number(value || 0).toLocaleString("id-ID", {
+  return Number(value ?? 0).toLocaleString("id-ID", {
     style: "currency",
     currency,
     maximumFractionDigits: 0,
@@ -40,4 +34,9 @@ export function formatMovementDate(date) {
     minute: "2-digit",
     hour12: false,
   });
+};
+
+export function formatPeriod(period) {
+    const days = Number.parseInt(period, 10);
+    return `${days} ${days === 1 ? "day" : "days"}`;
 };

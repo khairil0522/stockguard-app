@@ -50,6 +50,11 @@ async def seed_permissions():
             "description": "Melihat daftar dan detail produk",
         },
         {
+            "code": "product.customer",
+            "name": "Read Product for Customer",
+            "description": "Melihat daftar dan detail produk khusus customer",
+        },        
+        {
             "code": "product.create",
             "name": "Create Product",
             "description": "Membuat produk baru",
@@ -88,11 +93,6 @@ async def seed_permissions():
             "code": "booking.create",
             "name": "Create Booking",
             "description": "Membuat booking",
-        },
-        {
-            "code": "booking.update",
-            "name": "Update Booking",
-            "description": "Mengubah data booking",
         },
         {
             "code": "booking.confirm",

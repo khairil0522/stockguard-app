@@ -13,6 +13,14 @@ export async function fetchProducts(page, limit, search, activeStatus) {
     return response.data;
 }
 
+export async function getProductCatalog(page, limit, search) {
+    const response = await apiClient.get("/products/catalog", {
+        params: { page, limit, search }
+    });
+
+    return response.data;
+}
+
 // Fetch a specific product
 export async function fetchProductDetail(productId) {
     const response = await apiClient.get(`/products/${productId}`);

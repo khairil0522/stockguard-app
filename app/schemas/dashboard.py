@@ -34,6 +34,9 @@ class LowStockItemResponse(BaseModel):
 
 class LowStockItemsResponse(BaseModel):
     items: list[LowStockItemResponse]
+    total: int
+    page: int
+    limit: int | None
 
 
 class RecentActivityResponse(BaseModel):

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, LogIn, User } from "lucide-react";
 import logo from "../assets/stockguard-logo.png";
 import loginIllustration from "../assets/login-illustration.webp";
@@ -44,6 +45,21 @@ const Login = () => {
       }
     } catch (error) {
       console.error("Failed to login:", error);
+
+      const isServiceUnavailable =
+        error.response?.status === 503 ||
+        (
+          !error.response &&
+          [
+            "ERR_NETWORK",
+            "ECONNABORTED",
+            "ETIMEDOUT",
+          ].includes(error.code)
+        );
+
+      if (isServiceUnavailable) {
+        return;
+      }
 
       setDialog({
         isOpen: true,
@@ -207,6 +223,15 @@ const Login = () => {
               </button>
 
             </form>
+            <p className="mt-5 text-center text-sm text-slate-400">
+              Don't have an account?{" "}
+              <Link
+                to="/register"
+                className="font-semibold text-[#d8ad4d] hover:text-[#e8c36c]"
+              >
+                Create Account
+              </Link>
+            </p>
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { formatCurrency, formatPrice } from "../../utils/formatters";
+import { formatCurrency, formatNumber } from "../../utils/formatters";
 import noImage from "../../assets/no-image.png"
 
 const DetailField = ({ label, value }) => {
@@ -166,7 +166,7 @@ export default function ProductDetail({ product, onClose }) {
 
                         <DetailField
                             label="Minimum Stock Required"
-                            value={formatPrice(product.min_stock)}
+                            value={formatNumber(product.min_stock)}
                         />
 
                         <DetailField

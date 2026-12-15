@@ -28,6 +28,7 @@ class InventoryRepository:
         db: AsyncSession,
         search: str | None = None,
         availability: str | None = None,
+        low_stock_only: bool = False,
     ):
         statement = (
             select(func.count(Inventory.product_id))
@@ -54,6 +55,11 @@ class InventoryRepository:
                 (Inventory.on_hand - Inventory.reserved_qty) == 0
             )
 
+        if low_stock_only:
+            statement = statement.where(
+                (Inventory.on_hand - Inventory.reserved_qty) < Product.min_stock
+            )        
+
         result = await db.execute(statement)
 
         return result.scalar_one()
@@ -65,6 +71,7 @@ class InventoryRepository:
         limit: int,
         search: str | None = None,
         availability: str | None = None,
+        low_stock_only: bool = False,
     ) -> list[Inventory]:
 
         statement = (
@@ -92,6 +99,11 @@ class InventoryRepository:
             statement = statement.where(
                 (Inventory.on_hand - Inventory.reserved_qty) == 0
             )
+
+        if low_stock_only:
+            statement = statement.where(
+                (Inventory.on_hand - Inventory.reserved_qty) < Product.min_stock
+            )        
 
         statement = (
             statement

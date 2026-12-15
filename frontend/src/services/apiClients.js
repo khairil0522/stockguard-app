@@ -9,25 +9,27 @@ const apiClient = axios.create({
     timeout: 10000,
 });
 
-apiClient.interceptors.request.use((config) => {
-    const token = localStorage.getItem("access_token");
+apiClient.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem("access_token");
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
 
-    return config;
-  },
-  (error) => Promise.reject(error)
+        return config;
+    },
+    (error) => Promise.reject(error)
 );
 
-// Global unauthorized handler
+// Global response handler
 apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
         const status = error.response?.status;
         const token = localStorage.getItem("access_token");
 
+        // Handle unauthorized
         if (
             status === 401 &&
             token &&
@@ -40,8 +42,28 @@ apiClient.interceptors.response.use(
             );
         }
 
+        // Handle service unavailable
+        const isServiceUnavailable =
+            status === 503 ||
+            (
+                !error.response &&
+                !axios.isCancel(error) &&
+                [
+                    "ERR_NETWORK",
+                    "ECONNABORTED",
+                    "ETIMEDOUT",
+                ].includes(error.code)
+            );
+
+        if (
+            isServiceUnavailable &&
+            window.location.pathname !== "/503"
+        ) {
+            window.location.replace("/503");
+        }
+
         return Promise.reject(error);
     }
 );
 
-export default apiClient;
+export default  apiClient;

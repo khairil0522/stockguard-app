@@ -8,7 +8,7 @@ from app.models.audit_logs import AuditLog
 from app.models.users import User
 from app.repositories.audit_log_repository import audit_log_repository
 from app.repositories.user_repository import user_repository
-from app.schemas.audit import AuditLogDetailResponse, AuditLogResponse
+from app.schemas.audit import AuditLogDetailResponse, AuditLogRead, AuditLogResponse
 
 
 class AuditLogService:
@@ -47,17 +47,31 @@ class AuditLogService:
     @staticmethod
     async def show(db: AsyncSession, page:int, limit:int, search: str | None = None, event_type: str | None = None):
         logs, total = await audit_log_repository.get_paginated(
-                db=db,
-                page=page,
-                limit=limit,
-                search=search,
-                event_type=event_type,
-            )
+            db=db,
+            page=page,
+            limit=limit,
+            search=search,
+            event_type=event_type,
+        )
 
         total_pages = ceil(total / limit) if total > 0 else 0
 
         return AuditLogResponse(
-            logs=logs,
+            logs=[
+                AuditLogRead(
+                    id=log.id,
+                    actor=full_name or log.actor_type,
+                    actor_type=log.actor_type,
+                    user_id=log.user_id,
+                    event_type=log.event_type,
+                    action=log.action,
+                    entity_type=log.entity_type,
+                    entity_id=log.entity_id,
+                    description=log.description,
+                    created_at=log.created_at,
+                )
+                for log, full_name in logs
+            ],
             page=page,
             limit=limit,
             total=total,

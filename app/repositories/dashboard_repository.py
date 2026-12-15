@@ -116,8 +116,23 @@ class DashboardRepository:
         ]
 
 
-    async def get_low_stock_items(self, db: AsyncSession) -> list[dict]:
-        result = await db.execute(
+    async def get_low_stock_items(self,db: AsyncSession,page: int = 1, limit: int | None = 5) -> dict:
+        filters = (
+            Product.is_active.is_(True),
+            Inventory.on_hand < Product.min_stock,
+        )
+
+        # Total data
+        total_result = await db.execute(
+            select(func.count())
+            .select_from(Inventory)
+            .join(Product, Product.id == Inventory.product_id)
+            .where(*filters)
+        )
+        total = total_result.scalar_one()
+
+        # Data query
+        query = (
             select(
                 Product.id.label("product_id"),
                 Product.sku,
@@ -125,19 +140,18 @@ class DashboardRepository:
                 Inventory.on_hand,
                 Product.min_stock,
             )
-            .join(
-                Product,
-                Product.id == Inventory.product_id,
-            )
-            .where(
-                Product.is_active.is_(True),
-                Inventory.on_hand < Product.min_stock,
-            )
-            .order_by(Inventory.on_hand.asc())
-            .limit(5)
+            .join(Product, Product.id == Inventory.product_id)
+            .where(*filters)
+            .order_by(Inventory.on_hand.asc(), Product.id.asc())
         )
 
-        return [
+        if limit is not None:
+            offset = (page - 1) * limit
+            query = query.offset(offset).limit(limit)
+
+        result = await db.execute(query)
+
+        items = [
             {
                 "product_id": row.product_id,
                 "sku": row.sku,
@@ -147,6 +161,13 @@ class DashboardRepository:
             }
             for row in result.all()
         ]
+
+        return {
+            "items": items,
+            "total": total,
+            "page": page,
+            "limit": limit,
+        }
 
 # Baris ketiga
     async def get_recent_activities(

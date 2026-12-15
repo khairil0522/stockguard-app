@@ -17,10 +17,6 @@ export const AuthProvider = ({ children }) => { //nanti AuthProvider bakal bungk
         authService.getPermissions(),
       ]);
 
-      console.log("user:", userData);
-      console.log("roles:", roleData);
-      console.log("permissions:", permissionData);
-
       setUser(userData);
       setRoles(roleData);
       setPermissions(permissionData.permissions);
@@ -74,6 +70,24 @@ export const AuthProvider = ({ children }) => { //nanti AuthProvider bakal bungk
     return true;
   };
 
+  const register = async (payload) => {
+    const data = await authService.register(payload);
+
+    localStorage.setItem("access_token", data.access_token);
+
+    await loadUser();
+
+    return true;
+  };
+
+  const updateProfile = async (payload) => {
+    const updatedUser = await authService.updateMe(payload);
+
+    setUser(updatedUser);
+
+    return updatedUser;
+  };
+
   const logout = () => {
     localStorage.removeItem("access_token");
     setUser(null);
@@ -97,6 +111,8 @@ export const AuthProvider = ({ children }) => { //nanti AuthProvider bakal bungk
         permissions,
         loading,
         login,
+        register,
+        updateProfile,
         logout,
         hasPermission,
         hasRole,

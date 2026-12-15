@@ -37,6 +37,7 @@ class InventoryService:
         limit: int = 10,
         search: str | None = None,
         availability: str | None = None,
+        low_stock_only: bool = False,
     ):
         offset = (page - 1) * limit
 
@@ -47,12 +48,14 @@ class InventoryService:
             limit=limit,
             search=search,
             availability=availability,
+            low_stock_only=low_stock_only,
         )
 
         total = await inventory_repository.count_all(
             db,
             search=search,
             availability=availability,
+            low_stock_only=low_stock_only,
         )
 
         items = [

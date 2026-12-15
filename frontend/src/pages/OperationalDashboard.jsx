@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import DashboardHeader from "../components/dashboard/shared/DashboardHeader";
 import InventoryStats from "../components/dashboard/operational/InventoryStats";
 import StockMovement from "../components/dashboard/operational/StockMovement";
@@ -19,79 +19,89 @@ function OperationalDashboard() {
     const { hasRole } = useAuth();
 
     const isSuperadmin = hasRole("SUPERADMIN");
-    const isAdminOnly = hasRole("ADMIN") && isSuperadmin;
+    const canViewAdminFeatures = hasRole("ADMIN") || isSuperadmin;
 
     const [refreshing, setRefreshing] = useState(false);
     const [stats, setStats] = useState(null);
     const [movementData, setMovementData] = useState([]);
     const [movementPeriod, setMovementPeriod] = useState(null);
-    const [lowStockItems, setLowStockItems] = useState([]);
+    const [lowStockData, setLowStockData] = useState(null);
     const [activities, setActivities] = useState([]);
-    const [health, setHealth] = useState([]);
+    const [health, setHealth] = useState(null);
 
     const [performanceData, setPerformanceData] = useState(null);
     const [performancePeriod, setPerformancePeriod] = useState("daily");
 
-    const loadDashboard = async () => {
-        setRefreshing(true)
+    const loadDashboard = useCallback(async () => {
+        const [
+            statsData,
+            movementResponse,
+            lowStockData,
+            recentActivity,
+            appHealth,
+        ] = await Promise.all([
+            getDashboardStats(),
+            getStockMovement(),
+            getLowStock(),
+            getRecentActivities(),
+            isSuperadmin ? getHealth() : Promise.resolve(null),
+        ]);
+
+        setStats(statsData);
+        setMovementData(movementResponse.data);
+        setMovementPeriod(movementResponse.period);
+        setLowStockData(lowStockData);
+        setActivities(recentActivity.activities);
+        setHealth(appHealth);
+
+    }, [isSuperadmin]);
+
+    const loadPerformance = useCallback(async (period) => {
+        const data = await getProductPerformance(period);
+        setPerformanceData(data);
+    }, []);
+
+    const handleRefresh = useCallback(async () => {
+        setRefreshing(true);
+
         try {
-            const [statsData, movementResponse, lowStockData, recentActivity, appHealth] =
-                await Promise.all([
-                    getDashboardStats(),
-                    getStockMovement(),
-                    getLowStock(),
-                    getRecentActivities(),
-                    isSuperadmin ? getHealth() : Promise.resolve(null),
-                ]);
-
-            setStats(statsData);
-            setMovementData(movementResponse.data);
-            setMovementPeriod(movementResponse.period);
-            setLowStockItems(lowStockData.items);
-            setActivities(recentActivity.activities);
-
-            if (isSuperadmin) {
-                setHealth(appHealth);
-            }
-
-            setStats(statsData);
-            setMovementData(movementResponse.data);
-            setMovementPeriod(movementResponse.period);
-            setLowStockItems(lowStockData.items);
-            setActivities(recentActivity.activities);
-            setHealth(appHealth)
+            await Promise.all([
+                loadDashboard(),
+                loadPerformance(performancePeriod),
+            ]);
         } catch (error) {
-            console.error("Failed to load dashboard:", error);
+            console.error("Failed to refresh dashboard:", error);
         } finally {
             setRefreshing(false);
         }
-    };
+    }, [loadDashboard, loadPerformance, performancePeriod]);
 
+    // Initial dashboard loading
     useEffect(() => {
-        loadDashboard();
-    }, []);
+        setRefreshing(true);
 
+        loadDashboard()
+            .catch((error) => {
+                console.error("Failed to load dashboard:", error);
+            })
+            .finally(() => {
+                setRefreshing(false);
+            });
+    }, [loadDashboard]);
+
+    // Load product performance when period changes
     useEffect(() => {
-        const loadPerformance = async () => {
-            try {
-                const data = await getProductPerformance(performancePeriod);
-
-                console.log("PRODUCT PERFORMANCE:", data);
-                setPerformanceData(data);
-            } catch (error) {
-                console.error("Failed to load product performance:", error);
-            }
-        };
-
-        loadPerformance();
-    }, [performancePeriod]);
+        loadPerformance(performancePeriod).catch((error) => {
+            console.error("Failed to load product performance:", error);
+        });
+    }, [loadPerformance, performancePeriod]);
 
     return (
         <main className="min-h-full bg-[#090a0b] px-4 py-5 text-white sm:px-6 sm:py-7 xl:px-8">
             <div className="mx-auto max-w-[1600px]">
                 <DashboardHeader
                     refreshing={refreshing}
-                    onRefresh={loadDashboard}
+                    onRefresh={handleRefresh}
                 />
 
                 <InventoryStats stats={stats} />
@@ -102,13 +112,15 @@ function OperationalDashboard() {
                         movementPeriod={movementPeriod}
                     />
 
-                    <LowStockItems items={lowStockItems} />
+                    <LowStockItems
+                        items={lowStockData?.items ?? []}
+                        total={lowStockData?.total ?? 0}
+                    />
                 </section>
 
-                {isAdminOnly && (
+                {canViewAdminFeatures && (
                     <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[0.85fr_1.15fr]">
                         <QuickActions />
-
                         <RecentActivities activities={activities} />
                     </section>
                 )}

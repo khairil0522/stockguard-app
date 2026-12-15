@@ -4,6 +4,7 @@ from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_logs import AuditLog
+from app.models.users import User
 
 
 class AuditLogRepository:
@@ -15,7 +16,10 @@ class AuditLogRepository:
         search: str | None = None,
         event_type: str | None = None,
     ):
-        query = select(AuditLog)
+        query = (
+            select(AuditLog, User.full_name)
+            .outerjoin(User, AuditLog.user_id == User.id)
+        )
 
         if search:
             search_pattern = f"%{search}%"
@@ -28,13 +32,12 @@ class AuditLogRepository:
                     AuditLog.entity_type.ilike(search_pattern),
                     AuditLog.description.ilike(search_pattern),
                     cast(AuditLog.event_metadata, String).ilike(search_pattern),
+                    User.full_name.ilike(search_pattern),
                 )
             )
 
         if event_type:
-            query = query.where(
-                AuditLog.event_type == event_type
-            )
+            query = query.where(AuditLog.event_type == event_type)
 
         count_query = select(func.count()).select_from(query.subquery())
         total = await db.scalar(count_query)
@@ -47,7 +50,7 @@ class AuditLogRepository:
         )
 
         result = await db.execute(query)
-        logs = result.scalars().all()
+        logs = result.all()
 
         return logs, total
 

@@ -48,8 +48,6 @@ export default function Users() {
     const canManageRole =
         hasRole("SUPERADMIN") || hasRole("ADMIN");
 
-    console.log("Can Manage Role:", canManageRole);
-
     useEffect(() => {
         async function loadUsers() {
             try {

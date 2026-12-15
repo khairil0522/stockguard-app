@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X, Upload } from "lucide-react";
-import { formatPrice } from "../../utils/formatters";
+import { formatNumber } from "../../utils/formatters";
 import { createProduct, updateProduct } from "../../services/productService";
 import DialogBox from "../common/DialogBox";
 
@@ -194,7 +194,7 @@ const ProductForm = ({ product = null, onClose, onSuccess }) => {
 									type="text"
 									inputMode="numeric"
 									name="unit_price"
-									value={formatPrice(form.unit_price)}
+									value={formatNumber(form.unit_price)}
 									onChange={(event) => {
 										const rawValue =
 											event.target.value.replace(/\D/g, "");

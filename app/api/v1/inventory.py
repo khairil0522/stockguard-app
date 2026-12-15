@@ -32,8 +32,9 @@ async def get_inventory(
     limit: int = 10,
     search: str | None = None,
     availability: str | None = None,
+    low_stock_only: bool = False
 ):
-    return await inventory_service.get_all(db, page=page, limit=limit, search=search, availability=availability)
+    return await inventory_service.get_all(db, page=page, limit=limit, search=search, availability=availability, low_stock_only=low_stock_only)
 
 @router.get(
     "/lov",

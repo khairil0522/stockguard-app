@@ -60,6 +60,7 @@ async def create_product(
 @router.get(
     "",
     response_model=ProductListResponse,
+    dependencies=[Depends(require_permission("product.read"))],
     status_code=status.HTTP_200_OK,
 )
 async def get_products(
@@ -70,6 +71,28 @@ async def get_products(
     activeStatus: str | None = None
 ):
     return await product_service.get_all(db, page=page, limit=limit, search=search, activeStatus=activeStatus)
+
+
+@router.get(
+    "/catalog",
+    response_model=ProductListResponse,
+    dependencies=[Depends(require_permission("product.customer"))],
+    status_code=status.HTTP_200_OK,
+)
+async def get_product_catalog(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=100),
+    search: str | None = None,
+):
+    return await product_service.get_all(
+        db,
+        page=page,
+        limit=limit,
+        search=search,
+        activeStatus="Active",
+    )
+
 
 @router.get(
         "/lov", 

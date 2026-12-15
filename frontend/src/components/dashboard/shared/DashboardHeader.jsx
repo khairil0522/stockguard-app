@@ -24,8 +24,10 @@ export default function DashboardHeader({ refreshing, onRefresh }) {
                     type="button"
                     title="Refresh"
                     onClick={onRefresh}
+                    disabled={refreshing}
                     aria-label="Refresh dashboard"
-                    className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-[#111214] text-zinc-400 hover:border-[#806522] hover:text-[#e0b44e]"
+                    aria-busy={refreshing}
+                    className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-[#111214] text-zinc-400 transition-colors hover:border-[#806522] hover:text-[#e0b44e] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <RefreshCw
                         size={15}

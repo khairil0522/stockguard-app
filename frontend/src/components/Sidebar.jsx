@@ -54,7 +54,8 @@ export default function Sidebar({ isOpen = false, onClose }) {
       label: "Products",
       path: "/products",
       icon: Package,
-      permission: ["product.read"],
+      permission: ["product.customer", "product.read"],
+      anyPermission: true,
     },
     {
       label: "Inventory",

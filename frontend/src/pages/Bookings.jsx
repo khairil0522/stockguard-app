@@ -110,9 +110,6 @@ export default function Booking() {
     };
 
     const handleView = (booking) => {
-        console.log("SELECTED BOOKING:", booking);
-        console.log("BOOKING ITEMS:", booking.item_list);
-
         setSelectedBooking(booking);
         setIsDetailOpen(true);
     };

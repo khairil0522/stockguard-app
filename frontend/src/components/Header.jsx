@@ -1,10 +1,25 @@
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, LogOut, Menu } from "lucide-react";
+import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+
+import avatar1 from "../assets/avatars/avatar-1.png";
+import avatar2 from "../assets/avatars/avatar-2.png";
+import avatar3 from "../assets/avatars/avatar-3.png";
+import avatar4 from "../assets/avatars/avatar-4.png";
+
+const avatarMap = {
+  "avatar-1": avatar1,
+  "avatar-2": avatar2,
+  "avatar-3": avatar3,
+  "avatar-4": avatar4,
+};
 
 export default function Header({ onMenuClick }) {
   const { user, roles, logout } = useAuth();
+  const navigate = useNavigate();
+
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
 
@@ -28,6 +43,11 @@ export default function Header({ onMenuClick }) {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  const handleProfile = () => {
+    setProfileOpen(false);
+    navigate("/profile");
+  };
 
   const handleLogout = () => {
     setProfileOpen(false);
@@ -64,15 +84,27 @@ export default function Header({ onMenuClick }) {
             </span>
           </span>
 
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#5b4618] text-sm font-semibold text-white">
-            {fullName.charAt(0).toUpperCase()}
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold text-white"
+            style={{
+              backgroundColor: user?.avatar_color || "#5b4618",
+            }}
+          >
+            {avatarMap[user?.avatar_key] ? (
+              <img
+                src={avatarMap[user.avatar_key]}
+                alt="User Avatar"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              fullName.charAt(0).toUpperCase()
+            )}
           </span>
 
           <ChevronDown
             size={16}
-            className={`hidden text-slate-400 transition sm:block ${
-              profileOpen ? "rotate-180" : ""
-            }`}
+            className={`hidden text-slate-400 transition sm:block ${profileOpen ? "rotate-180" : ""
+              }`}
           />
         </button>
 
@@ -80,8 +112,21 @@ export default function Header({ onMenuClick }) {
           <div className="absolute right-0 top-full mt-3 w-64 rounded-xl border border-white/10 bg-[#151617] p-3 shadow-2xl">
 
             <div className="flex items-center gap-3 px-2 py-2">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#5b4618] text-sm font-semibold text-white">
-                {fullName.charAt(0).toUpperCase()}
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold text-white"
+                style={{
+                  backgroundColor: user?.avatar_color || "#5b4618",
+                }}
+              >
+                {avatarMap[user?.avatar_key] ? (
+                  <img
+                    src={avatarMap[user.avatar_key]}
+                    alt="User Avatar"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  fullName.charAt(0).toUpperCase()
+                )}
               </span>
 
               <div className="min-w-0">
@@ -100,6 +145,14 @@ export default function Header({ onMenuClick }) {
             </div>
 
             <div className="my-2 border-t border-white/[0.08]" />
+            <button
+              type="button"
+              onClick={handleProfile}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 transition hover:bg-white/5 hover:text-white"
+            >
+              <UserRound size={17} />
+              My Profile
+            </button>
 
             <button
               type="button"

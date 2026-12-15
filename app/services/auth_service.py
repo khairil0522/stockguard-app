@@ -261,6 +261,47 @@ class AuthService:
         return current_user
 
 
+    async def change_password(
+        self,
+        db: AsyncSession,
+        user_id,
+        current_password: str,
+        new_password: str,
+    ):
+        user = await user_repository.get_by_id(db, user_id)
+
+        if not user:
+            raise ValueError("User not found.")
+
+        auth_audit = AuthAudit(db)
+
+        if not verify_password(current_password, user.password_hash):
+            await auth_audit.password_change_failed(
+                user_id=user.id,
+                username=user.username,
+                reason="INVALID_CURRENT_PASSWORD",
+            )
+
+            await db.commit()
+
+            raise ValueError("Current password is incorrect.")
+
+        if verify_password(new_password, user.password_hash):
+            raise ValueError(
+                "New password must be different from current password."
+            )
+
+        user.password_hash = hash_password(new_password)
+
+        await auth_audit.password_changed(
+            user_id=user.id,
+            username=user.username,
+        )
+
+        await db.commit()
+
+        return True
+
     def build_user_profile_response(self, user: User):
         customer = user.customer_profile
 
