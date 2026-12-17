@@ -11,6 +11,7 @@ from app.models.users import User
 
 class UserRepository:
 
+
     async def get_lov(self, db: AsyncSession) -> list[User]:
 
         result = await db.execute(
@@ -20,6 +21,7 @@ class UserRepository:
         )
 
         return result.scalars().all()
+
 
     async def get_customer_lov(self, db: AsyncSession) -> list[User]:
 
@@ -38,6 +40,7 @@ class UserRepository:
 
         return result.scalars().all()
 
+
     async def get_user_roles_with_details(self, db: AsyncSession, user_id: UUID) -> list[UserRole]:
 
         result = await db.scalars(
@@ -49,6 +52,7 @@ class UserRepository:
         
         return result.all()
 
+
     async def get_by_id(self, db: AsyncSession, user_id: UUID) -> User | None:
 
         return await db.scalar(
@@ -58,6 +62,7 @@ class UserRepository:
             )
             .where(User.id == user_id)
         )
+
 
     async def get_by_id_for_update(self, db: AsyncSession, user_id: UUID) -> User | None:
 
@@ -69,6 +74,7 @@ class UserRepository:
 
         return result.scalar_one_or_none()
 
+
     async def get_by_username(self, db: AsyncSession, username: str) -> User | None:
 
         return await db.scalar(
@@ -77,6 +83,7 @@ class UserRepository:
             )
         )
 
+
     async def get_by_email(self, db: AsyncSession, email: str) -> User | None:
 
         return await db.scalar(
@@ -84,6 +91,7 @@ class UserRepository:
                 User.email == email
             )
         )
+
 
     async def get_by_email_excluding_id(self, db: AsyncSession, email: str, user_id: UUID) -> User | None:
 
@@ -94,6 +102,20 @@ class UserRepository:
             )
         )
 
+
+    async def get_by_email_for_update(
+        self,
+        db: AsyncSession,
+        email: str,
+    ) -> User | None:
+
+        return await db.scalar(
+            select(User)
+            .where(User.email == email)
+            .with_for_update()
+        )
+
+
     async def get_by_username_excluding_id(self, db: AsyncSession, username: str, user_id: UUID) -> User | None:
 
         return await db.scalar(
@@ -102,6 +124,7 @@ class UserRepository:
                 User.id != user_id,
             )
         )
+
 
     async def get_role_names(self, db: AsyncSession, user_id: UUID) -> list[str]:
         result = await db.scalars(
@@ -112,6 +135,7 @@ class UserRepository:
 
         return result.all()
 
+
     async def get_user_role(self, db: AsyncSession, user_id: UUID) -> UserRole | None:
 
         return await db.scalar(
@@ -119,6 +143,7 @@ class UserRepository:
                 UserRole.user_id == user_id
             )
         )
+
 
     async def get_user_role_by_role_id(self, db: AsyncSession, user_id: UUID, role_id: UUID) -> UserRole | None:
 
@@ -128,6 +153,7 @@ class UserRepository:
                 UserRole.role_id == role_id
             )
         )
+
 
     async def get_all_with_roles(
         self,
@@ -232,6 +258,7 @@ class UserRepository:
         result = await db.execute(query)
 
         return result.scalar_one()
+
 
     async def delete_user_role( self,db: AsyncSession,user_role: UserRole ):
         await db.delete(user_role)

@@ -1,4 +1,6 @@
 import datetime
+import hashlib
+import secrets
 
 import jwt
 from pwdlib import PasswordHash
@@ -64,3 +66,19 @@ def decode_access_token(token: str) -> str:
         raise ValueError("Token tidak memiliki subject.")
 
     return user_id
+
+
+def generate_password_reset_token() -> str:
+    """
+    Generate cryptographically secure password reset token.
+    Raw token hanya dikirim melalui email.
+    """
+    return secrets.token_urlsafe(32)
+
+
+def hash_password_reset_token(token: str) -> str:
+    """
+    Hash reset token menggunakan SHA-256.
+    Hanya hash yang disimpan ke database.
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

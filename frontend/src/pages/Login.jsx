@@ -205,12 +205,12 @@ const Login = () => {
                   Remember me
                 </label>
 
-                <button
-                  type="button"
+                <Link
+                  to="/forgot-password"
                   className="text-sm font-medium text-[#d9a928] transition hover:text-[#f0c94f]"
                 >
                   Forgot password?
-                </button>
+                </Link>
               </div>
 
               {/* Submit */}

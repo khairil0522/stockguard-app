@@ -97,3 +97,16 @@ class LogNotFoundError(AppError):
     status_code = status.HTTP_404_NOT_FOUND
     detail = "Log not found"
     error_code = "LOG_NOT_FOUND"
+
+
+# Tokenize
+class InvalidPasswordResetTokenError(Exception):
+    status_code = status.HTTP_409_CONFLICT
+    detail = "Invalid or expired password reset token."
+    error_code = "INVALID_RESET_TOKEN"
+
+
+class PasswordResetAccountUnavailableError(Exception):
+    status_code = status.HTTP_409_CONFLICT
+    detail = "Account is unavailable for password reset."
+    error_code = "UNAVAILABLE_RESET_PASSWORD"

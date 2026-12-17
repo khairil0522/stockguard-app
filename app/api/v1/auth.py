@@ -11,19 +11,27 @@ from app.dependencies.auth import (
 )
 from app.errors.auth import (
     EmailAlreadyUsedError,
+    InvalidPasswordResetTokenError,
     InvalidUsernamePasswordError,
+    PasswordResetAccountUnavailableError,
     RoleNotFoundError,
     UsernameAlreadyUsedError,
 )
 from app.models.users import User
 from app.schemas.auth import (
     ChangePasswordRequest,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     LoginRequest,
     LoginResponse,
     RegisterRequest,
     RegisterResponse,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
     UpdateProfileRequest,
     UserMeResponse,
+    ValidateResetTokenRequest,
+    ValidateResetTokenResponse,
 )
 from app.services.auth_service import auth_service
 
@@ -116,6 +124,27 @@ async def update_me(
         )
 
 
+@router.post(
+    "/forgot-password",
+    response_model=ForgotPasswordResponse,
+)
+async def forgot_password(
+    payload: ForgotPasswordRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    await auth_service.request_password_reset(
+        db=db,
+        email=payload.email,
+    )
+
+    return ForgotPasswordResponse(
+        message=(
+            "If an account with that email exists, "
+            "a password reset link has been sent."
+        )
+    )
+
+
 @router.patch("/change-password")
 async def change_password(
     payload: ChangePasswordRequest,
@@ -138,6 +167,82 @@ async def change_password(
         raise HTTPException(
             status_code=400,
             detail=str(exc),
+        )
+
+
+@router.post(
+    "/reset-password",
+    response_model=ResetPasswordResponse,
+)
+async def reset_password(
+    payload: ResetPasswordRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    try:
+        await auth_service.reset_password(
+            db=db,
+            token=payload.token,
+            new_password=payload.new_password,
+        )
+
+        return ResetPasswordResponse(
+            message="Password has been reset successfully."
+        )
+
+    except InvalidPasswordResetTokenError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "code": exc.error_code,
+                "message": exc.detail,
+            },
+        )
+
+    except PasswordResetAccountUnavailableError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "code": exc.error_code,
+                "message": exc.detail,
+            },
+        )
+
+
+@router.post(
+    "/validate-reset-token",
+    response_model=ValidateResetTokenResponse,
+)
+async def validate_reset_token(
+    payload: ValidateResetTokenRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    try:
+        await auth_service.validate_reset_token(
+            db=db,
+            token=payload.token,
+        )
+
+        return ValidateResetTokenResponse(
+            valid=True,
+            message="Reset token is valid.",
+        )
+
+    except InvalidPasswordResetTokenError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "code": exc.error_code,
+                "message": exc.detail,
+            },
+        )
+
+    except PasswordResetAccountUnavailableError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "code": exc.error_code,
+                "message": exc.detail,
+            },
         )
 
 

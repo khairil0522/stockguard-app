@@ -23,6 +23,32 @@ const changePassword = async (payload) => {
     return response.data;
 };
 
+const forgotPassword = async (email) => {
+  const response = await apiClient.post("/auth/forgot-password", {
+    email,
+  });
+
+  return response.data;
+};
+
+const validateResetToken = async (token) => {
+  const response = await apiClient.post(
+    "/auth/validate-reset-token",
+    { token }
+  );
+
+  return response.data;
+};
+
+const resetPassword = async (payload) => {
+  const response = await apiClient.post(
+    "/auth/reset-password",
+    payload
+  );
+
+  return response.data;
+};
+
 const getMe = async () => {
   const response = await apiClient.get("/auth/me");
 
@@ -54,4 +80,7 @@ export default {
   updateMe,
   register,
   changePassword,
+  forgotPassword,
+  validateResetToken,
+  resetPassword,
 };

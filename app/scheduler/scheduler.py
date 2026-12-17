@@ -3,6 +3,7 @@ from functools import wraps
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
+from app.core.config import settings
 from app.core.redis import redis_client
 from app.scheduler.booking_scheduler import process_expired_bookings
 
@@ -38,13 +39,13 @@ async def start_scheduler():
     scheduler.add_job(
         process_expired_bookings,
         "interval",
-        seconds=60,
+        seconds=settings.scheduler_heart_beat,
     )
 
     scheduler.add_job(
         scheduler_heartbeat,
         "interval",
-        seconds=60,
+        seconds=settings.scheduler_heart_beat,
         id="scheduler_heartbeat",
         replace_existing=True,
     )

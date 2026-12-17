@@ -14,6 +14,8 @@ import PermissionRoute from "./context/PermissionRoute";
 import RootRedirect from "./components/common/RootRedirect";
 import Profile from "./pages/Profile";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 import Products from "./pages/Products";
 import Inventory from "./pages/Inventory";
@@ -36,6 +38,9 @@ export default function App() {
         {/* Public */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        
 
         {/* Protected */}
         <Route element={<ProtectedRoute />}>

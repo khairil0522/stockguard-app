@@ -1,5 +1,4 @@
 import logging
-from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
@@ -7,6 +6,7 @@ from sqlalchemy.exc import OperationalError
 from app.db.session import AsyncSessionLocal
 from app.errors.booking import BookingExpirationError, BookingNotFoundError
 from app.errors.inventory import InventoryNotFoundError
+from app.helpers.time_utils import utc_now
 from app.models import Booking, BookingStatus
 from app.services.audit_log_service import AuditLogService
 from app.services.booking_service import booking_service
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 async def process_expired_bookings():
-    waktu_sekarang = datetime.now(UTC)
+    waktu_sekarang = utc_now()
     
     print(">>> SCHEDULER RUNNING")
     print(f">>> NOW UTC: {waktu_sekarang}")

@@ -152,9 +152,9 @@ StockGuard supports two development environments: Local Development and Docker.
 - [x] Avatar selection
 - [x] Change password
 - [x] Authentication audit logging
-- [ ] Forgot password
+- [x] Forgot password
+- [x] Password reset via email
 - [ ] Remember me
-- [ ] Password reset via email
 - [ ] Security Notification
 
 ### User & Role Management
@@ -270,6 +270,11 @@ StockGuard supports two development environments: Local Development and Docker.
 - [x] Responsive profile layout
 - [x] Standalone error pages (403, 404, 500, 503)
 - [x] Protected frontend routes based on authentication and permissions
+- [x] Forgot Password interface
+- [x] Reset Password interface
+- [x] Password reset token validation
+- [x] Password reset form validation
+- [x] Invalid and expired reset link handling
 
 ---
 
@@ -746,8 +751,29 @@ StockGuard uses JWT-based authentication and backend-enforced authorization.
 | GET | `/auth/permissions` | Get authenticated user's permissions |
 | PATCH | `/auth/me` | Update authenticated user profile |
 | PATCH | `/auth/change-password` | Change authenticated user's password |
+| POST | `/auth/forgot-password` | Request a password reset link via email |
+| POST | `/auth/validate-reset-token` | Validate a password reset token |
+| POST | `/auth/reset-password` | Reset password using a valid reset token |
 
 Authentication uses the HTTP Bearer token scheme.
+
+### Password Reset
+
+StockGuard implements an email-based password reset workflow to allow users to securely recover access to their accounts.
+
+The password reset process includes:
+
+1. Users submit their registered email address.
+2. The backend generates a cryptographically secure random reset token.
+3. Only the SHA-256 hash of the reset token is stored in PostgreSQL.
+4. The raw reset token is delivered through email.
+5. Reset tokens have a configurable expiration time.
+6. Previously issued active reset tokens are invalidated when a new reset request is generated.
+7. The backend validates the token before allowing a password update.
+8. Successfully used tokens are marked as consumed and cannot be reused.
+9. Password reset operations are recorded through the authentication audit mechanism.
+
+The reset workflow also handles invalid, expired, and unavailable account scenarios without exposing whether an email address exists in the system.
 
 ### Authorization
 
@@ -799,6 +825,9 @@ Base URL:
 | GET | `/auth/permissions` | Get authenticated user's permissions |
 | PATCH | `/auth/me` | Update authenticated user profile |
 | PATCH | `/auth/change-password` | Change authenticated user's password |
+| POST | `/auth/forgot-password` | Request a password reset link via email |
+| POST | `/auth/validate-reset-token` | Validate a password reset token |
+| POST | `/auth/reset-password` | Reset password using a valid reset token |
 
 ### Role Management
 
@@ -1239,6 +1268,14 @@ Never commit actual credentials, secret keys, or passwords to version control.
 - [x] Frontend route protection using permissions
 - [x] Role-based sidebar menu visibility
 - [x] Standalone authorization and error pages (403, 404, 500, 503)
+- [x] Forgot password functionality
+- [x] Password reset token generation and hashing
+- [x] Password reset token expiration
+- [x] Previous reset token invalidation
+- [x] One-time password reset token validation
+- [x] Email-based password reset using SMTP
+- [x] Password reset frontend integration
+- [x] Password reset validation and error handling
 - [ ] Extended audit logging for remaining business modules
 
 ### Reservation & Booking
@@ -1328,6 +1365,10 @@ Docker Compose has also been configured to run the FastAPI API, PostgreSQL, and 
 
 The frontend authentication and user management features have also been implemented, including customer registration, profile management, avatar selection and synchronization, and change password functionality. Frontend route protection is integrated with the backend RBAC system, using role-based menu visibility and permission-based access control.
 
+
+The authentication module also supports email-based password recovery. Password reset tokens are securely generated, hashed before database storage, and validated against their expiration and usage status. Previously issued active tokens are invalidated when a new reset request is created.
+
+The password reset workflow has been integrated with the React frontend and SMTP email delivery. Token validation, password updates, login using the new password, and rejection of previously used tokens have been verified.
 ---
 
 *Built with Python, FastAPI, PostgreSQL, AWS S3, Boto3, Docker, Redis and React.*

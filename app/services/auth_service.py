@@ -1,23 +1,42 @@
+import logging
 import random
+from urllib.parse import urlencode
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.auth_audit import AuthAudit
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.config import settings
+from app.core.security import (
+    create_access_token,
+    generate_password_reset_token,
+    hash_password,
+    hash_password_reset_token,
+    verify_password,
+)
 from app.errors.auth import (
     EmailAlreadyUsedError,
+    InvalidPasswordResetTokenError,
     InvalidUsernamePasswordError,
+    PasswordResetAccountUnavailableError,
     RoleNotFoundError,
     UsernameAlreadyUsedError,
 )
+from app.helpers.time_utils import calculate_expiry, utc_now
 from app.models.roles import Role
 from app.models.user_customers import UserCustomer
 from app.models.user_roles import UserRole
 from app.models.users import User
+from app.repositories.password_reset_repository import (
+    password_reset_repository,
+)
 from app.repositories.role_repository import role_repository
 from app.repositories.user_repository import user_repository
 from app.schemas.auth import RegisterRequest, RegisterResponse, UpdateProfileRequest
+from app.services.email_service import email_service
+
+logger = logging.getLogger(__name__)
+now = utc_now()
 
 invalid_list = [
     "Invalid username or password",
@@ -317,6 +336,188 @@ class AuthService:
             "address": customer.address if customer else None,
             "company_name": customer.company_name if customer else None,
         }
+
+
+    async def validate_reset_token( self, db: AsyncSession, token: str) -> bool:
+
+        token_hash = hash_password_reset_token(token)
+
+        reset_token = await password_reset_repository.get_valid_token(
+            db=db,
+            token_hash=token_hash,
+        )
+
+        if not reset_token:
+            raise InvalidPasswordResetTokenError()
+
+        user = await user_repository.get_by_id(
+            db=db,
+            user_id=reset_token.user_id,
+        )
+
+        if not user or not user.is_active or user.is_block:
+            raise PasswordResetAccountUnavailableError()
+
+        return True    
+
+
+    async def request_password_reset(
+        self,
+        db: AsyncSession,
+        email: str,
+    ):
+        user = await user_repository.get_by_email_for_update(
+            db=db,
+            email=email,
+        )
+
+        # Generic response: jangan mengungkap keberadaan email.
+        if not user:
+            return True
+
+        # Jangan memberikan reset password untuk akun nonaktif atau diblokir.
+        if not user.is_active or user.is_block:
+            return True
+
+        # Invalidasi token reset sebelumnya.
+        await password_reset_repository.invalidate_user_tokens(
+            db=db,
+            user_id=user.id,
+        )
+
+        # Generate raw token.
+        raw_token = generate_password_reset_token()
+
+        # Simpan hash token, bukan raw token.
+        token_hash = hash_password_reset_token(raw_token)
+
+        # Tentukan masa berlaku token.
+        expires_at = calculate_expiry(settings.password_reset_expiry_minutes)
+
+        await password_reset_repository.create(
+            db=db,
+            user_id=user.id,
+            token_hash=token_hash,
+            expires_at=expires_at,
+        )
+
+        # Audit request.
+        auth_audit = AuthAudit(db)
+
+        await auth_audit.password_reset_requested(
+            user_id=user.id,
+            username=user.username,
+        )
+
+        # Commit sebelum mengirim email.
+        await db.commit()
+
+        # Buat URL reset password.
+        query_string = urlencode({
+            "token": raw_token,
+        })
+
+        reset_url = (
+            f"{settings.frontend_base_url}/reset-password?"
+            f"{query_string}"
+        )
+
+        # Kirim email.
+        try:
+            await email_service.send_password_reset_email(
+                recipient=user.email,
+                reset_url=reset_url,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to send password reset email for user_id=%s",
+                user.id,
+            )
+
+        return True
+
+
+    async def reset_password( self, db: AsyncSession, token: str, new_password: str ) -> bool:
+
+        # 1. Hash raw token dari frontend.
+        token_hash = hash_password_reset_token(token)
+
+        # 2. Cari token yang masih valid.
+        reset_token = await password_reset_repository.get_valid_token(
+            db=db,
+            token_hash=token_hash,
+        )
+
+        if not reset_token:
+            auth_audit = AuthAudit(db)
+
+            await auth_audit.password_reset_failed(
+                user_id=None,
+                username=None,
+                reason="INVALID_OR_EXPIRED_TOKEN",
+            )
+
+            await db.commit()
+
+            raise InvalidPasswordResetTokenError()
+
+        # 3. Ambil user berdasarkan user_id.
+        user = await user_repository.get_by_id(
+            db=db,
+            user_id=reset_token.user_id,
+        )
+
+        if not user:
+            auth_audit = AuthAudit(db)
+
+            await auth_audit.password_reset_failed(
+                user_id=user.id if user else None,
+                username=user.username if user else None,
+                reason="ACCOUNT_UNAVAILABLE",
+            )
+
+            await db.commit()
+
+            raise PasswordResetAccountUnavailableError()
+
+        # 4. Pastikan akun masih aktif dan tidak diblokir.
+        if not user.is_active or user.is_block:
+            auth_audit = AuthAudit(db)
+
+            await auth_audit.password_reset_failed(
+                user_id=user.id,
+                username=user.username,
+                reason="ACCOUNT_UNAVAILABLE",
+            )
+
+            await db.commit()
+            
+            raise PasswordResetAccountUnavailableError()
+
+        # 5. Update password.
+        user.password_hash = hash_password(new_password)
+
+        # 6. Tandai token sebagai sudah digunakan.
+        reset_token.used_at = now
+
+        # 7. Invalidasi token reset lainnya
+        await password_reset_repository.invalidate_user_tokens(
+            db=db,
+            user_id=user.id
+        )
+
+        # 8. Catat audit.
+        auth_audit = AuthAudit(db)
+
+        await auth_audit.password_reset_completed(
+            user_id=user.id,
+            username=user.username,
+        )
+
+        # 9. Commit seluruh perubahan dalam satu transaksi.
+        await db.commit()
+
+        return True
 
 
 auth_service = AuthService()

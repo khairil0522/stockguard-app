@@ -6,6 +6,7 @@ class AuthAudit:
     def __init__(self, db):
         self.db = db
 
+
     async def login_failed_system(self, username):
         await AuditLogService.log(
             self.db,
@@ -19,6 +20,7 @@ class AuthAudit:
                 "username": username,
             },
         )
+
 
     async def login_failed_user(self, user_id, username):
         await AuditLogService.log(
@@ -36,6 +38,7 @@ class AuthAudit:
             },
         )
 
+
     async def login_success(self, user_id, username):
         await AuditLogService.log(
             self.db,
@@ -49,6 +52,7 @@ class AuthAudit:
             severity="INFO",
         )
 
+
     async def register(self, user_id, username):
         await AuditLogService.log(
             self.db,
@@ -60,6 +64,7 @@ class AuthAudit:
             entity_id=user_id,
             description=f"User {username} registered",
         )
+
 
     async def register_failed(self, username, reason):
         await AuditLogService.log(
@@ -75,6 +80,7 @@ class AuthAudit:
                 "reason": reason,
             },
         )
+
 
     async def password_changed(self, user_id, username):
         await AuditLogService.log(
@@ -106,3 +112,52 @@ class AuthAudit:
                 "reason": reason,
             },
         )        
+
+    async def password_reset_requested(self, user_id, username):
+        await AuditLogService.log(
+            self.db,
+            actor_type="SYSTEM",
+            user_id=user_id,
+            event_type="SECURITY",
+            action="PASSWORD_RESET_REQUESTED",
+            entity_type="USER",
+            entity_id=user_id,
+            description="Password reset requested",
+            severity="INFO",
+            event_metadata={
+                "username": username,
+            },
+        )
+
+    async def password_reset_completed(self, user_id, username):
+        await AuditLogService.log(
+            self.db,
+            actor_type="USER",
+            user_id=user_id,
+            event_type="SECURITY",
+            action="PASSWORD_RESET_COMPLETED",
+            entity_type="USER",
+            entity_id=user_id,
+            description="User password reset successfully",
+            severity="INFO",
+            event_metadata={
+                "username": username,
+            },
+        )
+
+    async def password_reset_failed(self, user_id, username, reason):
+        await AuditLogService.log(
+            self.db,
+            actor_type="USER",
+            user_id=None,
+            event_type="SECURITY",
+            action="PASSWORD_RESET_FAILED",
+            entity_type="USER",
+            entity_id=user_id,
+            description="Password reset failed",
+            severity="LOW",
+            event_metadata={
+                "username": None,
+                "reason": "INVALID_OR_EXPIRED_TOKEN",
+            },
+        )

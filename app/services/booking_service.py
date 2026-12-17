@@ -7,6 +7,7 @@ from nanoid import generate
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.booking_audit import BookingAudit
+from app.core.config import settings
 from app.core.redis import redis_client
 from app.errors.auth import RoleNotFoundError
 from app.errors.booking import (
@@ -20,6 +21,7 @@ from app.errors.booking import (
 from app.errors.inventory import InventoryNotFoundError
 from app.errors.product import ProductNotFoundError
 from app.errors.security import FraudDetectedError
+from app.helpers.time_utils import calculate_expiry
 from app.models import Booking, BookingItem, BookingStatus
 from app.repositories.booking_repository import booking_repository
 from app.repositories.inventory_repository import inventory_repository
@@ -48,7 +50,7 @@ class BookingService:
                 booking_status=BookingStatus.PENDING,
                 user_id=payload.customer_id,
                 created_by=created_by,
-                expired_at=self.get_expiry_time(),
+                expired_at=calculate_expiry(settings.reservation_expiry_minutes),
             )
 
             db.add(booking)
